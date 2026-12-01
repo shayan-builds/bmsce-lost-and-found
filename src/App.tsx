@@ -1,0 +1,666 @@
+import React, { lazy, Suspense, useState, useEffect } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import {
+  User,
+  Item,
+  Claim,
+  VaultRecord,
+  DisposalRecord,
+  AuditLog,
+  StudentScreen,
+  AdminScreen,
+  ClaimStatus,
+} from './types'
+import {
+  INITIAL_ITEMS,
+  INITIAL_CLAIMS,
+  INITIAL_VAULT_RECORDS,
+  INITIAL_DISPOSAL_RECORDS,
+  INITIAL_AUDIT_LOGS,
+} from './data/mockData'
+
+// Auth Components
+const LoginScreen = lazy(() => import('./components/auth/LoginScreen'))
+
+// Student Components
+import StudentHeader from './components/student/StudentHeader'
+const StudentDashboard = lazy(() => import('./components/student/StudentDashboard'))
+const ReportWizard = lazy(() => import('./components/student/ReportWizard'))
+const MyClaims = lazy(() => import('./components/student/MyClaims'))
+const StudentAnalytics = lazy(() => import('./components/student/StudentAnalytics'))
+import StudentFooter from './components/student/StudentFooter'
+import ItemDetailModal from './components/student/ItemDetailModal'
+import ClaimModal from './components/student/ClaimModal'
+
+// Admin Components
+import AdminSidebar from './components/admin/AdminSidebar'
+import AdminHeader from './components/admin/AdminHeader'
+import AdminOverview from './components/admin/AdminOverview'
+import VerificationQueue from './components/admin/VerificationQueue'
+import VaultManagement from './components/admin/VaultManagement'
+import DisposalSchedule from './components/admin/DisposalSchedule'
+import AuditLogs from './components/admin/AuditLogs'
+import RecoveryAnalytics from './components/admin/RecoveryAnalytics'
+
+// Common Components
+import GlobalSearchModal from './components/common/GlobalSearchModal'
+import { ShieldAlert } from 'lucide-react'
+import Button from './components/common/Button'
+import { supabase } from './lib/supabase'
+
+type ProfileRow = Record<string, unknown>
+
+function mapProfileToUser(profile: ProfileRow, authEmail: string): User {
+  if (typeof profile.user_id !== 'string') {
+    throw new Error('Your account profile is missing its user ID. Contact a portal administrator.')
+  }
+  const role = profile.role
+  if (role !== 'student' && role !== 'admin') {
+    throw new Error('Your profile has no valid access role. Contact a portal administrator.')
+  }
+
+  const email = typeof profile.email === 'string' ? profile.email : authEmail
+  const profileName = profile.full_name
+  const name = typeof profileName === 'string' && profileName.trim()
+    ? profileName.trim()
+    : email.split('@')[0]
+
+  return {
+    id: profile.user_id,
+    email,
+    name,
+    role,
+    department: typeof profile.department === 'string' ? profile.department : undefined,
+    usn: typeof profile.usn === 'string' ? profile.usn : undefined,
+    staffId: typeof profile.staff_id === 'string' ? profile.staff_id : undefined,
+    avatar: typeof profile.avatar === 'string' ? profile.avatar : name.slice(0, 2).toUpperCase(),
+  }
+}
+
+function clearBrowseFilterQuery() {
+  const params = new URLSearchParams(window.location.search)
+  for (const key of ['location', 'floor', 'status', 'cat', 'q']) params.delete(key)
+  const query = params.toString()
+  const nextUrl = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`
+  window.history.replaceState(window.history.state, '', nextUrl)
+}
+
+export default function App() {
+  // Auth state is restored from Supabase and paired with the user's public profile.
+  const [currentUser, setCurrentUser] = useState<User | null>(null)
+  const [authUserId, setAuthUserId] = useState<string | null>(null)
+  const [authEmail, setAuthEmail] = useState('')
+  const [authLoading, setAuthLoading] = useState(true)
+  const [authError, setAuthError] = useState<string | undefined>()
+  const [currentView, setCurrentView] = useState<'student' | 'admin'>('student')
+
+  // Screen Navigations
+  const [studentScreen, setStudentScreen] = useState<StudentScreen>('dashboard')
+  const [reportLocationPrefill, setReportLocationPrefill] = useState<{ locationId?: string; floor?: number } | null>(null)
+  const [adminScreen, setAdminScreen] = useState<AdminScreen>('overview')
+
+  // Core Database States
+  const [items, setItems] = useState<Item[]>(INITIAL_ITEMS)
+  const [claims, setClaims] = useState<Claim[]>(INITIAL_CLAIMS)
+  const [vaultRecords, setVaultRecords] = useState<VaultRecord[]>(INITIAL_VAULT_RECORDS)
+  const [disposalRecords, setDisposalRecords] = useState<DisposalRecord[]>(INITIAL_DISPOSAL_RECORDS)
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>(INITIAL_AUDIT_LOGS)
+
+  // Global Modals State
+  const [detailItem, setDetailItem] = useState<Item | null>(null)
+  const [claimTargetItem, setClaimTargetItem] = useState<Item | null>(null)
+  const [searchModalOpen, setSearchModalOpen] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    let authEventObserved = false
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return
+      authEventObserved = true
+      setAuthUserId(session?.user.id ?? null)
+      setAuthEmail(session?.user.email ?? '')
+      if (!session) {
+        setCurrentUser(null)
+        setAuthLoading(false)
+      } else {
+        setAuthLoading(true)
+        setAuthError(undefined)
+      }
+    })
+
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return
+      // A newer auth event wins over this one-time session snapshot.
+      if (authEventObserved) return
+      if (error) {
+        console.error('[auth] Session restoration failed', { stage: 'get_session' })
+        setAuthError(`Could not restore your session: ${error.message}`)
+        setAuthLoading(false)
+        return
+      }
+      setAuthUserId(data.session?.user.id ?? null)
+      setAuthEmail(data.session?.user.email ?? '')
+      if (data.session) setAuthLoading(true)
+      if (!data.session) setAuthLoading(false)
+    }).catch((error: unknown) => {
+      if (!active) return
+      if (authEventObserved) return
+      console.error('[auth] Session restoration failed', { stage: 'get_session' })
+      setAuthError(error instanceof Error ? error.message : 'Could not restore your session.')
+      setAuthLoading(false)
+    })
+
+    return () => {
+      active = false
+      subscription.unsubscribe()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!authUserId) {
+      setCurrentUser(null)
+      return
+    }
+
+    let active = true
+    setAuthLoading(true)
+    void (async () => {
+      try {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('user_id, full_name, email, role')
+          .eq('user_id', authUserId)
+          .maybeSingle()
+        if (!active) return
+        if (error) {
+          console.error('[auth] Profile lookup failed', { stage: 'profile_lookup', code: error.code })
+          throw new Error(`We signed you in, but could not read your account profile (${error.code}). Ask a portal administrator to check profile access for your account.`)
+        }
+        if (!data) {
+          console.warn('[auth] Profile row not found', { stage: 'profile_lookup' })
+          throw new Error('We signed you in, but no public profile was found for this account. Ask a portal administrator to create or link your profile.')
+        }
+
+        const user = mapProfileToUser(data as ProfileRow, authEmail)
+        if (user.id !== authUserId) {
+          throw new Error('The loaded account profile does not match your signed-in account. Ask a portal administrator to check the profile user_id.')
+        }
+        setCurrentUser(user)
+        setCurrentView(user.role === 'admin' ? 'admin' : 'student')
+        if (user.role === 'admin') setAdminScreen('overview')
+        else setStudentScreen('dashboard')
+        setAuthError(undefined)
+        setAuthLoading(false)
+        console.info('[auth] Profile loaded', { stage: 'profile_loaded', role: user.role })
+      } catch (error) {
+        if (!active) return
+        setCurrentUser(null)
+        const message = error instanceof Error ? error.message : 'We signed you in, but could not load your account profile. Ask a portal administrator to check the profile row and access policies.'
+        if (!(error instanceof Error && (error.message.startsWith('We signed you in') || error.message.startsWith('The loaded account profile')))) {
+          console.error('[auth] Profile mapping failed', { stage: 'profile_mapping' })
+        }
+        setAuthError(message)
+        setAuthLoading(false)
+      }
+    })()
+
+    return () => { active = false }
+  }, [authUserId, authEmail])
+
+  const navigateToReport = (locationId?: string, floor?: number) => {
+    clearBrowseFilterQuery()
+    setReportLocationPrefill({ locationId, floor })
+    setStudentScreen('report')
+  }
+
+  // Keyboard shortcut listener (Cmd+K / Ctrl+K)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault()
+        setSearchModalOpen((prev) => !prev)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
+
+  // User Actions Handlers
+  const handleLogout = async () => {
+    const { error } = await supabase.auth.signOut()
+    if (error) {
+      setAuthError(`Could not sign out: ${error.message}`)
+      return
+    }
+    setCurrentUser(null)
+    setCurrentView('student')
+    setStudentScreen('dashboard')
+  }
+
+  // Switch to Admin Portal (Pillar 1 requirement: strictly enforce admin role)
+  const handleSwitchToAdmin = () => {
+    if (currentUser?.role === 'admin') {
+      setCurrentView('admin')
+      setAdminScreen('overview')
+    }
+  }
+
+  // Submit new report from ReportWizard
+  const handleNewReport = (newItem: Item) => {
+    setItems((prev) => [newItem, ...prev])
+
+    // Log to Audit Trail
+    const newLog: AuditLog = {
+      id: `LOG-${Math.floor(100 + Math.random() * 900)}`,
+      timestamp: 'Just now',
+      staffId: currentUser?.staffId || 'BMS-AUTO-01',
+      staffName: currentUser?.name || 'Student Portal',
+      action: `${newItem.status} Item Filed`,
+      targetId: newItem.id,
+      details: `${newItem.title} reported at ${newItem.location}. Category ${newItem.categoryCode} protocol initiated.`,
+      tone: newItem.status === 'Found' ? 'teal' : 'amber',
+    }
+    setAuditLogs((prev) => [newLog, ...prev])
+
+    // If Category E, add to disposal schedule
+    if (newItem.categoryCode === 'E') {
+      const newDisposal: DisposalRecord = {
+        id: `DSP-0${disposalRecords.length + 1}`,
+        itemId: newItem.id,
+        itemTitle: newItem.title,
+        categoryCode: 'E',
+        reportedDate: newItem.date,
+        disposalDeadline: 'Within 24 Hours',
+        status: 'Active',
+        categoryType: 'Perishable (24h)',
+        disposalMethod: 'Safe Waste Disposal',
+      }
+      setDisposalRecords((prev) => [newDisposal, ...prev])
+    }
+
+    setStudentScreen('dashboard')
+  }
+
+  // Submit verification claim
+  const handleSubmitClaim = (claimData: Partial<Claim>) => {
+    const claimId = `CLM-2026-${Math.floor(100 + Math.random() * 900)}`
+    const newClaim: Claim = {
+      id: claimId,
+      itemId: claimData.itemId || '',
+      itemTitle: claimData.itemTitle || '',
+      categoryCode: claimData.categoryCode || 'C',
+      claimantEmail: currentUser?.email || 'student@bmsce.ac.in',
+      claimantName: currentUser?.name || 'Student',
+      claimantUsn: currentUser?.usn || '1BM22CS034',
+      submissionDate: 'Just now',
+      status: 'Under Review',
+      priority: claimData.priority || 'Normal',
+      answers: claimData.answers || [],
+      serialOrInvoiceProof: claimData.serialOrInvoiceProof,
+    }
+
+    setClaims((prev) => [newClaim, ...prev])
+
+    // Increment item claimCount
+    setItems((prev) =>
+      prev.map((i) => (i.id === newClaim.itemId ? { ...i, claimCount: i.claimCount + 1 } : i))
+    )
+
+    // Add Audit Log
+    const newLog: AuditLog = {
+      id: `LOG-${Math.floor(100 + Math.random() * 900)}`,
+      timestamp: 'Just now',
+      staffId: 'BMS-AUTO-SYSTEM',
+      staffName: 'Intake System',
+      action: 'Claim Submitted',
+      targetId: newClaim.id,
+      details: `Claimant ${newClaim.claimantEmail} submitted verification for ${newClaim.itemTitle}.`,
+      tone: 'amber',
+    }
+    setAuditLogs((prev) => [newLog, ...prev])
+  }
+
+  // Admin Claim Updates
+  const handleUpdateClaimStatus = (
+    claimId: string,
+    newStatus: ClaimStatus,
+    adminNotes?: string,
+    collectionSchedule?: Claim['collectionSchedule']
+  ) => {
+    setClaims((prev) =>
+      prev.map((c) =>
+        c.id === claimId
+          ? {
+              ...c,
+              status: newStatus,
+              adminNotes: adminNotes || c.adminNotes,
+              collectionSchedule: collectionSchedule || c.collectionSchedule,
+            }
+          : c
+      )
+    )
+
+    // Add audit log
+    const target = claims.find((c) => c.id === claimId)
+    const newLog: AuditLog = {
+      id: `LOG-${Math.floor(100 + Math.random() * 900)}`,
+      timestamp: 'Just now',
+      staffId: currentUser?.staffId || 'BMS-STAFF-019',
+      staffName: currentUser?.name || 'Capt. R. Suresh',
+      action: `Claim ${newStatus}`,
+      targetId: claimId,
+      details: adminNotes || `Status updated to ${newStatus} for item ${target?.itemTitle}`,
+      tone: newStatus === 'Approved' ? 'teal' : newStatus === 'Rejected' ? 'red' : 'amber',
+    }
+    setAuditLogs((prev) => [newLog, ...prev])
+  }
+
+  // Admin Vault Assign
+  const handleAssignStorage = (
+    itemId: string,
+    vId: string,
+    shlf: string,
+    bn: string
+  ) => {
+    const targetItem = items.find((i) => i.id === itemId)
+    const newRecord: VaultRecord = {
+      id: `VLT-00${vaultRecords.length + 1}`,
+      itemId,
+      itemTitle: targetItem?.title || 'Campus Asset',
+      categoryCode: targetItem?.categoryCode || 'B',
+      vaultId: vId,
+      shelf: shlf,
+      bin: bn,
+      checkedInDate: 'Just now',
+      checkedInBy: currentUser?.name || 'Capt. R. Suresh',
+      status: 'Stored',
+      qrCode: `QR-${itemId}-VAULT`,
+    }
+
+    setVaultRecords((prev) => [newRecord, ...prev])
+
+    // Update item status to In Vault
+    setItems((prev) =>
+      prev.map((i) =>
+        i.id === itemId
+          ? {
+              ...i,
+              status: 'In Vault',
+              vaultLocation: { vaultId: vId, shelf: shlf, bin: bn, qrCode: `QR-${itemId}-VAULT` },
+            }
+          : i
+      )
+    )
+
+    // Add audit log
+    const newLog: AuditLog = {
+      id: `LOG-${Math.floor(100 + Math.random() * 900)}`,
+      timestamp: 'Just now',
+      staffId: currentUser?.staffId || 'BMS-STAFF-019',
+      staffName: currentUser?.name || 'Capt. R. Suresh',
+      action: 'Vault Check-in',
+      targetId: itemId,
+      details: `Item assigned to ${vId} ${shlf}, ${bn}. Barcode tag generated.`,
+      tone: 'blue',
+    }
+    setAuditLogs((prev) => [newLog, ...prev])
+  }
+
+  // Admin Vault Checkout
+  const handleCompleteCheckout = (
+    recordId: string,
+    claimant: string,
+    staffName: string
+  ) => {
+    setVaultRecords((prev) =>
+      prev.map((r) => (r.id === recordId ? { ...r, status: 'Handed Over' } : r))
+    )
+
+    const rec = vaultRecords.find((r) => r.id === recordId)
+    if (rec) {
+      setItems((prev) =>
+        prev.map((i) => (i.id === rec.itemId ? { ...i, status: 'Claimed' } : i))
+      )
+    }
+
+    const newLog: AuditLog = {
+      id: `LOG-${Math.floor(100 + Math.random() * 900)}`,
+      timestamp: 'Just now',
+      staffId: currentUser?.staffId || 'BMS-STAFF-019',
+      staffName: staffName,
+      action: 'Handover Completed',
+      targetId: rec?.itemId || recordId,
+      details: `Belonging discharged from vault to verified student ${claimant}. ID signature checked.`,
+      tone: 'teal',
+    }
+    setAuditLogs((prev) => [newLog, ...prev])
+  }
+
+  // Admin Disposal Execution
+  const handleExecuteDisposal = (
+    recordId: string,
+    method: 'Safe Waste Disposal' | 'Donation' | 'Recycled',
+    staffName: string
+  ) => {
+    setDisposalRecords((prev) =>
+      prev.map((d) =>
+        d.id === recordId
+          ? {
+              ...d,
+              status: 'Disposed',
+              disposalMethod: method,
+              executedBy: staffName,
+              executedDate: 'Just now',
+            }
+          : d
+      )
+    )
+
+    const dRec = disposalRecords.find((d) => d.id === recordId)
+    const newLog: AuditLog = {
+      id: `LOG-${Math.floor(100 + Math.random() * 900)}`,
+      timestamp: 'Just now',
+      staffId: currentUser?.staffId || 'BMS-STAFF-019',
+      staffName: staffName,
+      action: 'Disposal Executed',
+      targetId: dRec?.itemId || recordId,
+      details: `Item processed via ${method} according to campus hygiene and retention policy.`,
+      tone: 'red',
+    }
+    setAuditLogs((prev) => [newLog, ...prev])
+  }
+
+  // If unauthenticated, show Welcome / Login Screen (Pillar 1)
+  if (authLoading) {
+    return <main className="min-h-screen bg-page" aria-label="Restoring your session" />
+  }
+
+  if (!currentUser) {
+    return <Suspense fallback={<div className="min-h-screen bg-page" />}><LoginScreen initialError={authError} /></Suspense>
+  }
+
+  // Access Denied Guard: If non-admin user attempts admin view
+  if (currentView === 'admin' && currentUser.role !== 'admin') {
+    return (
+      <main className="min-h-screen bg-zinc-950 text-white flex flex-col items-center justify-center p-6 text-center">
+        <div className="w-16 h-16 rounded-2xl bg-red-950/80 border border-red-500/40 text-red-400 flex items-center justify-center mb-4">
+          <ShieldAlert size={36} />
+        </div>
+        <h1 className="text-2xl font-bold tracking-tight">Access Restricted: Chief Proctor Privileges Required</h1>
+        <p className="text-sm text-zinc-400 max-w-md mt-2">
+          Your account (<code>{currentUser.email}</code>) is authenticated as a student and does not possess security administrator clearance.
+        </p>
+        <div className="mt-6 flex gap-3">
+          <Button variant="primary" onClick={() => setCurrentView('student')}>
+            Return to Student Dashboard
+          </Button>
+          <Button variant="outline" onClick={handleLogout}>
+            Sign In with Different Account
+          </Button>
+        </div>
+      </main>
+    )
+  }
+
+  return (
+    <div className={`min-h-screen ${currentView === 'student' && studentScreen === 'dashboard' ? 'bg-transparent' : 'bg-page'} text-body flex flex-col font-sans selection:bg-primary-to selection:text-white`}>
+      {currentView === 'student' ? (
+        /* STUDENT VIEW (Pillar 3 & 4 & 5) */
+        <div className="flex flex-col min-h-screen">
+          <StudentHeader
+            currentScreen={studentScreen}
+            onNavigate={(screen) => {
+              if (screen === 'report') navigateToReport()
+              else setStudentScreen(screen)
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }}
+            user={currentUser}
+            onLogout={handleLogout}
+            onOpenSearch={() => setSearchModalOpen(true)}
+            onSwitchToAdmin={currentUser.role === 'admin' ? handleSwitchToAdmin : undefined}
+          />
+
+          <main className="flex-1">
+            <AnimatePresence mode="wait" initial={false}>
+            <motion.div key={studentScreen} initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -8 }} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}>
+            <Suspense fallback={<div className="min-h-[50vh]" aria-hidden="true" />}>
+            {studentScreen === 'dashboard' && (
+              <StudentDashboard
+                items={items}
+                onOpenItem={(item) => setDetailItem(item)}
+                onNavigateToReport={navigateToReport}
+              />
+            )}
+
+            {studentScreen === 'report' && (
+              <ReportWizard
+                user={currentUser}
+                initialLocationId={reportLocationPrefill?.locationId}
+                initialFloor={reportLocationPrefill?.floor}
+                onComplete={handleNewReport}
+                onCancel={() => setStudentScreen('dashboard')}
+              />
+            )}
+
+            {studentScreen === 'claims' && (
+              <MyClaims
+                claims={claims}
+                onOpenReport={() => navigateToReport()}
+              />
+            )}
+
+            {studentScreen === 'analytics' && <StudentAnalytics items={items} />}
+            </Suspense>
+            </motion.div>
+            </AnimatePresence>
+          </main>
+          <StudentFooter onNavigate={(screen) => screen === 'report' ? navigateToReport() : setStudentScreen(screen)} />
+        </div>
+      ) : (
+        /* ADMIN PORTAL VIEW (Pillar 6) */
+        <div className="flex min-h-screen bg-zinc-950">
+          <AdminSidebar
+            currentScreen={adminScreen}
+            onNavigate={(screen) => setAdminScreen(screen)}
+            onBackToStudent={() => setCurrentView('student')}
+            onLogout={handleLogout}
+            user={currentUser}
+            pendingClaimsCount={
+              claims.filter((c) => c.status === 'Under Review' || c.status === 'Proof Requested').length
+            }
+            overdueDisposalsCount={
+              disposalRecords.filter((d) => d.status === 'Overdue').length
+            }
+          />
+
+          <div className="flex-1 flex flex-col min-w-0">
+            <AdminHeader
+              title={
+                adminScreen === 'overview'
+                  ? 'Security Overview'
+                  : adminScreen === 'queue'
+                  ? 'Verification Queue'
+                  : adminScreen === 'vault'
+                  ? 'Vault & Physical Custody'
+                  : adminScreen === 'disposal'
+                  ? 'Disposal Schedule'
+                  : adminScreen === 'audit'
+                  ? 'Audit Logs'
+                  : 'Recovery Analytics'
+              }
+              subtitle="Campus Chief Proctor &amp; Safety Enforcement Console"
+              user={currentUser}
+              onOpenSearch={() => setSearchModalOpen(true)}
+            />
+
+            <main className="flex-1 overflow-y-auto">
+              {adminScreen === 'overview' && (
+                <AdminOverview
+                  claims={claims}
+                  items={items}
+                  auditLogs={auditLogs}
+                  onNavigateToQueue={() => setAdminScreen('queue')}
+                  onNavigateToVault={() => setAdminScreen('vault')}
+                  onNavigateToDisposal={() => setAdminScreen('disposal')}
+                />
+              )}
+
+              {adminScreen === 'queue' && (
+                <VerificationQueue
+                  claims={claims}
+                  onUpdateClaimStatus={handleUpdateClaimStatus}
+                />
+              )}
+
+              {adminScreen === 'vault' && (
+                <VaultManagement
+                  vaultRecords={vaultRecords}
+                  items={items}
+                  onAssignStorage={handleAssignStorage}
+                  onCompleteCheckout={handleCompleteCheckout}
+                />
+              )}
+
+              {adminScreen === 'disposal' && (
+                <DisposalSchedule
+                  disposalRecords={disposalRecords}
+                  onExecuteDisposal={handleExecuteDisposal}
+                />
+              )}
+
+              {adminScreen === 'audit' && <AuditLogs logs={auditLogs} />}
+
+              {adminScreen === 'analytics' && <RecoveryAnalytics items={items} />}
+            </main>
+          </div>
+        </div>
+      )}
+
+      {/* Global Modals */}
+      <ItemDetailModal
+        item={detailItem}
+        isOpen={!!detailItem}
+        onClose={() => setDetailItem(null)}
+        onClaimItem={(item) => {
+          setDetailItem(null)
+          setClaimTargetItem(item)
+        }}
+      />
+
+      <ClaimModal
+        item={claimTargetItem}
+        isOpen={!!claimTargetItem}
+        onClose={() => setClaimTargetItem(null)}
+        user={currentUser}
+        onSubmitClaim={handleSubmitClaim}
+      />
+
+      <GlobalSearchModal
+        isOpen={searchModalOpen}
+        onClose={() => setSearchModalOpen(false)}
+        items={items}
+        onSelectItem={(item) => setDetailItem(item)}
+      />
+    </div>
+  )
+}

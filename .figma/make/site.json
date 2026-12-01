@@ -1,0 +1,10 @@
+{
+  "description": "A secure BMSCE portal where students report and claim lost items, while administrators verify claims, manage storage and track item recovery.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
