@@ -7,7 +7,7 @@ import HeroSection from './HeroSection'
 import ItemCard from './ItemCard'
 import StatCard from '../common/StatCard'
 import { CATEGORIES } from './HeroSection'
-import { Inbox, PackageCheck, Clock, Vault, Search, MapPin, X } from 'lucide-react'
+import { Inbox, PackageCheck, Clock, Vault, Search, MapPin, X, AlertTriangle, RefreshCw } from 'lucide-react'
 
 const statusTabs = ['All', 'Lost', 'Found', 'In Vault', 'Claimed'] as const
 const BLOCK_IDS = new Set(['pja-block', 'pg-block', 'mech-block'])
@@ -59,11 +59,21 @@ function matchesQuery(item: Item, query: string) {
 
 export interface StudentDashboardProps {
   items: Item[]
+  loading?: boolean
+  error?: string | null
+  onRetry?: () => void
   onOpenItem: (item: Item) => void
   onNavigateToReport: (locationId?: string, floor?: number) => void
 }
 
-export const StudentDashboard: React.FC<StudentDashboardProps> = ({ items, onOpenItem, onNavigateToReport }) => {
+export const StudentDashboard: React.FC<StudentDashboardProps> = ({
+  items,
+  loading = false,
+  error = null,
+  onRetry,
+  onOpenItem,
+  onNavigateToReport,
+}) => {
   const [initialFilters] = useState(readFiltersFromUrl)
   const [query, setQuery] = useState(initialFilters.query)
   const [searchDraft, setSearchDraft] = useState(initialFilters.query)
@@ -164,7 +174,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ items, onOpe
           <div className="text-center md:text-left">
             <h2 className="m-0 text-[28px] font-extrabold leading-tight tracking-[-0.01em] text-white md:text-[40px]">Campus Recovery Index</h2>
             <h3 className="mt-2 text-xl font-semibold text-[#C9CEE6]">Browse Campus Items</h3>
-            <p className="mt-1.5 text-sm text-body">Showing {filteredItems.length} active records with masked student identity.</p>
+            <p className="mt-1.5 text-sm text-body">
+              {loading
+                ? 'Loading campus items from Supabase…'
+                : error
+                ? 'Could not load campus items.'
+                : `Showing ${filteredItems.length} active records with masked student identity.`}
+            </p>
           </div>
 
           <div className="w-full overflow-x-auto py-1">
@@ -198,7 +214,71 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ items, onOpe
           {filtersActive && <div className="flex flex-wrap items-center gap-2 pt-1 text-xs"><span className="text-[11px] font-semibold text-zinc-500">Active filters:</span>{selectedCategory !== 'All Items' && <span className="rounded-full border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-zinc-200">{selectedCategory}</span>}{selectedStatus !== 'All' && <span className="rounded-full border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-zinc-200">Status: {selectedStatus}</span>}{selectedLocationInfo && <span className="rounded-full border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-zinc-200">Loc: {selectedLocationInfo.name}{selectedFloor ? ` · Floor ${selectedFloor}` : ''}</span>}{searchDraft.trim() && <span className="rounded-full border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-zinc-200">Search: {searchDraft}</span>}<button type="button" onClick={clearFilters} className="ml-1 cursor-pointer font-semibold text-teal-400 hover:text-teal-300">Clear filters</button></div>}
         </motion.div>
 
-        {filteredItems.length === 0 ? <div className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-8 py-16 text-center">
+        {loading ? (
+          <div role="status" aria-busy="true" className="space-y-4">
+            <p className="sr-only">Loading campus items…</p>
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 6 }, (_, index) => (
+                <div
+                  key={index}
+                  className="flex h-[340px] flex-col overflow-hidden rounded-2xl border border-zinc-800/80 bg-zinc-900/80 animate-pulse"
+                >
+                  <div className="h-44 w-full bg-zinc-950/90" />
+                  <div className="flex flex-1 flex-col justify-between p-4">
+                    <div className="space-y-2.5">
+                      <div className="h-4 w-3/4 rounded bg-zinc-800" />
+                      <div className="h-3 w-full rounded bg-zinc-800/70" />
+                      <div className="h-3 w-2/3 rounded bg-zinc-800/70" />
+                    </div>
+                    <div className="space-y-2 border-t border-zinc-800/80 pt-3">
+                      <div className="h-3 w-1/2 rounded bg-zinc-800/70" />
+                      <div className="h-8 w-full rounded-xl bg-zinc-800" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : error ? (
+          <div role="alert" className="space-y-3 rounded-2xl border border-rose-500/30 bg-rose-950/25 p-8 py-14 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-rose-950/80 text-rose-400 border border-rose-500/30">
+              <AlertTriangle size={22} />
+            </div>
+            <h3 className="text-base font-bold text-white">Unable to load campus items</h3>
+            <p className="mx-auto max-w-md text-xs text-rose-200/85 leading-relaxed">{error}</p>
+            {onRetry && (
+              <div className="flex justify-center pt-1">
+                <button
+                  type="button"
+                  onClick={onRetry}
+                  className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-surface-2 px-4 text-xs font-semibold text-heading transition-colors hover:border-white/20 hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  <RefreshCw size={14} />
+                  Retry
+                </button>
+              </div>
+            )}
+          </div>
+        ) : items.length === 0 ? (
+          <div className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-8 py-16 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-zinc-800 text-zinc-400">
+              <Inbox size={22} />
+            </div>
+            <h3 className="text-base font-bold text-white">No campus items reported yet</h3>
+            <p className="mx-auto max-w-md text-xs text-zinc-400 leading-relaxed">
+              Active lost and found items on campus will appear here once submitted and published.
+            </p>
+            <div className="flex justify-center pt-1">
+              <button
+                type="button"
+                onClick={() => onNavigateToReport(selectedLocation || undefined, selectedFloor ?? selectedLocationInfo?.floor)}
+                className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-xl bg-teal-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-teal-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                Report a lost or found item
+              </button>
+            </div>
+          </div>
+        ) : filteredItems.length === 0 ? <div className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-8 py-16 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-zinc-800 text-zinc-500"><Search size={22} /></div>
           <h3 className="text-base font-bold text-white">No items match these filters</h3>
           <div className="flex flex-wrap justify-center gap-3"><button type="button" onClick={clearFilters} className="inline-flex min-h-10 items-center justify-center rounded-xl border border-line bg-surface-2 px-4 text-xs font-semibold text-heading transition-colors hover:border-white/20 hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Clear filters</button><button type="button" onClick={() => onNavigateToReport(selectedLocation || undefined, selectedFloor ?? selectedLocationInfo?.floor)} className="inline-flex min-h-10 items-center justify-center rounded-xl bg-teal-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-teal-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Report a lost item here</button></div>

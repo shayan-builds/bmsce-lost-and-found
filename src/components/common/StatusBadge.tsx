@@ -44,6 +44,12 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, className = ''
           icon: <PackageCheck size={12} className="text-emerald-400" />,
           label: 'Reunited ✓',
         }
+      case 'Pending':
+        return {
+          bg: 'bg-amber-950/70 text-amber-300 border-amber-500/40',
+          icon: <Clock size={12} className="text-amber-400" />,
+          label: 'Pending Review',
+        }
       case 'Under Review':
         return {
           bg: 'bg-amber-950/70 text-amber-300 border-amber-500/40',

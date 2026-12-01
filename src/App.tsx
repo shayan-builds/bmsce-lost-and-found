@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState, useEffect } from 'react'
+import React, { lazy, Suspense, useState, useEffect, useCallback, useRef } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   User,
@@ -12,12 +12,12 @@ import {
   ClaimStatus,
 } from './types'
 import {
-  INITIAL_ITEMS,
   INITIAL_CLAIMS,
   INITIAL_VAULT_RECORDS,
   INITIAL_DISPOSAL_RECORDS,
   INITIAL_AUDIT_LOGS,
 } from './data/mockData'
+import { createItemReport, fetchBrowseableItems, type CreateItemReportInput } from './lib/items'
 
 // Auth Components
 const LoginScreen = lazy(() => import('./components/auth/LoginScreen'))
@@ -100,7 +100,10 @@ export default function App() {
   const [adminScreen, setAdminScreen] = useState<AdminScreen>('overview')
 
   // Core Database States
-  const [items, setItems] = useState<Item[]>(INITIAL_ITEMS)
+  const [items, setItems] = useState<Item[]>([])
+  const [itemsLoading, setItemsLoading] = useState(false)
+  const [itemsError, setItemsError] = useState<string | null>(null)
+  const itemsRequestIdRef = useRef(0)
   const [claims, setClaims] = useState<Claim[]>(INITIAL_CLAIMS)
   const [vaultRecords, setVaultRecords] = useState<VaultRecord[]>(INITIAL_VAULT_RECORDS)
   const [disposalRecords, setDisposalRecords] = useState<DisposalRecord[]>(INITIAL_DISPOSAL_RECORDS)
@@ -207,6 +210,38 @@ export default function App() {
     return () => { active = false }
   }, [authUserId, authEmail])
 
+  const loadItems = useCallback(async () => {
+    const requestId = ++itemsRequestIdRef.current
+    setItemsLoading(true)
+    setItemsError(null)
+    try {
+      const nextItems = await fetchBrowseableItems()
+      if (itemsRequestIdRef.current !== requestId) return
+      setItems(nextItems)
+    } catch (error) {
+      if (itemsRequestIdRef.current !== requestId) return
+      const message = error instanceof Error ? error.message : 'Unable to load campus items.'
+      console.error('[items] Failed to load campus items', { stage: 'fetch_items', message })
+      setItems([])
+      setItemsError(message)
+    } finally {
+      if (itemsRequestIdRef.current === requestId) {
+        setItemsLoading(false)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!currentUser?.id) {
+      itemsRequestIdRef.current += 1
+      setItems([])
+      setItemsError(null)
+      setItemsLoading(false)
+      return
+    }
+    void loadItems()
+  }, [currentUser?.id, loadItems])
+
   const navigateToReport = (locationId?: string, floor?: number) => {
     clearBrowseFilterQuery()
     setReportLocationPrefill({ locationId, floor })
@@ -233,6 +268,11 @@ export default function App() {
       return
     }
     setCurrentUser(null)
+    setItems([])
+    setItemsError(null)
+    setItemsLoading(false)
+    setDetailItem(null)
+    setClaimTargetItem(null)
     setCurrentView('student')
     setStudentScreen('dashboard')
   }
@@ -246,8 +286,22 @@ export default function App() {
   }
 
   // Submit new report from ReportWizard
-  const handleNewReport = (newItem: Item) => {
-    setItems((prev) => [newItem, ...prev])
+  const handleNewReport = async (reportInput: CreateItemReportInput): Promise<Item> => {
+    const newItem = await createItemReport(reportInput)
+
+    const requestId = ++itemsRequestIdRef.current
+    try {
+      const refreshedItems = await fetchBrowseableItems()
+      if (itemsRequestIdRef.current === requestId) {
+        setItems(refreshedItems)
+        setItemsError(null)
+      }
+    } catch (refreshError) {
+      console.error('[items] Post-insert refresh failed', { stage: 'post_insert_refresh', refreshError })
+      if (itemsRequestIdRef.current === requestId) {
+        setItems((prev) => (prev.some((item) => item.id === newItem.id) ? prev : [newItem, ...prev]))
+      }
+    }
 
     // Log to Audit Trail
     const newLog: AuditLog = {
@@ -262,15 +316,15 @@ export default function App() {
     }
     setAuditLogs((prev) => [newLog, ...prev])
 
-    // If Category E, add to disposal schedule
-    if (newItem.categoryCode === 'E') {
+    // If perishable category, add to disposal schedule
+    if (newItem.isPerishable) {
       const newDisposal: DisposalRecord = {
         id: `DSP-0${disposalRecords.length + 1}`,
         itemId: newItem.id,
         itemTitle: newItem.title,
-        categoryCode: 'E',
+        categoryCode: newItem.categoryCode,
         reportedDate: newItem.date,
-        disposalDeadline: 'Within 24 Hours',
+        disposalDeadline: newItem.disposalDeadline || 'Within 24 Hours',
         status: 'Active',
         categoryType: 'Perishable (24h)',
         disposalMethod: 'Safe Waste Disposal',
@@ -278,7 +332,7 @@ export default function App() {
       setDisposalRecords((prev) => [newDisposal, ...prev])
     }
 
-    setStudentScreen('dashboard')
+    return newItem
   }
 
   // Submit verification claim
@@ -527,6 +581,9 @@ export default function App() {
             {studentScreen === 'dashboard' && (
               <StudentDashboard
                 items={items}
+                loading={itemsLoading}
+                error={itemsError}
+                onRetry={loadItems}
                 onOpenItem={(item) => setDetailItem(item)}
                 onNavigateToReport={navigateToReport}
               />

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { Item, ItemCategoryCode, User } from '../../types'
 import { CATEGORIES_CONFIG } from '../../data/mockData'
 import { CAMPUS_LOCATIONS, CAMPUS_LOCATION_BY_ID, getLocationLabel } from '../../data/locations'
+import type { CreateItemReportInput } from '../../lib/items'
 import Button from '../common/Button'
 import CategoryBadge from '../common/CategoryBadge'
 import {
@@ -28,7 +29,7 @@ export interface ReportWizardProps {
   user: User
   initialLocationId?: string
   initialFloor?: number
-  onComplete: (item: Item) => void
+  onComplete: (report: CreateItemReportInput) => Promise<Item>
   onCancel: () => void
 }
 
@@ -106,9 +107,19 @@ export const ReportWizard: React.FC<ReportWizardProps> = ({
   const setFileName = (value: string) => updateDraft('fileName', value)
   const [uploadProgress, setUploadProgress] = useState<number>(0)
   const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const [generatedReportId, setGeneratedReportId] = useState<string | null>(null)
   const submitClickedRef = useRef(false)
   const isSubmittingRef = useRef(false)
+  const uploadTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (uploadTimerRef.current !== null) {
+        window.clearInterval(uploadTimerRef.current)
+      }
+    }
+  }, [])
 
   useEffect(() => {
     try {
@@ -135,10 +146,16 @@ export const ReportWizard: React.FC<ReportWizardProps> = ({
       const file = e.target.files[0]
       setFileName(file.name)
       setUploadProgress(20)
-      const interval = setInterval(() => {
+      if (uploadTimerRef.current !== null) {
+        window.clearInterval(uploadTimerRef.current)
+      }
+      uploadTimerRef.current = window.setInterval(() => {
         setUploadProgress((prev) => {
           if (prev >= 100) {
-            clearInterval(interval)
+            if (uploadTimerRef.current !== null) {
+              window.clearInterval(uploadTimerRef.current)
+              uploadTimerRef.current = null
+            }
             return 100
           }
           return prev + 30
@@ -147,65 +164,57 @@ export const ReportWizard: React.FC<ReportWizardProps> = ({
     }
   }
 
-  const submitReport = () => {
+  const submitReport = async () => {
     if (!submitClickedRef.current) return
     submitClickedRef.current = false
     if (currentStep !== 6 || isSubmittingRef.current) return
+
+    if (!title.trim() || !description.trim() || !selectedLocation) {
+      setSubmitError('Please provide a valid item title, description, and campus location.')
+      return
+    }
+
     isSubmittingRef.current = true
     setSubmitting(true)
+    setSubmitError(null)
 
-    // Generate unique Report ID e.g. BMS-2026-8942
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000)
-    const reportId = `BMS-2026-${randomSuffix}`
-
-    setTimeout(() => {
-      setSubmitting(false)
-      isSubmittingRef.current = false
-      setGeneratedReportId(reportId)
-
-      const newItem: Item = {
-        id: reportId,
-        title: title || `${reportType === 'Lost' ? 'Lost' : 'Found'} ${catConfig.name}`,
+    try {
+      const savedItem = await onComplete({
+        reportType,
         categoryCode,
-        category: catConfig.name,
-        locationId,
-        location: getLocationLabel(locationId, locationFloor ?? selectedLocation.floor),
-        floor: locationFloor ?? selectedLocation.floor,
-        parentBlock: selectedLocation.parentBlock,
-        date: dateStr,
-        timestamp: Date.now(),
-        status: reportType === 'Found' ? 'Found' : 'Lost',
-        tone: reportType === 'Found' ? 'teal' : 'amber',
+        title,
         description,
-        reportedBy: user.email,
-        reporterName: user.name,
-        reporterUsn: user.usn,
-        serialNumber: serialOrMark,
-        claimCount: 0,
-        isPerishable: categoryCode === 'E',
-        disposalDeadline: categoryCode === 'E' ? 'Within 24 Hours' : undefined,
-        image: fileName
-          ? 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=900&q=80'
-          : undefined,
-      }
+        serialOrMark,
+        locationId,
+        floor: locationFloor ?? selectedLocation.floor,
+      })
 
-      onComplete(newItem)
+      setGeneratedReportId(savedItem.id)
       try {
         sessionStorage.removeItem(REPORT_DRAFT_KEY)
       } catch {
         // Submission succeeds even if browser storage is unavailable.
       }
-    }, 900)
+    } catch (error) {
+      setSubmitError(
+        error instanceof Error
+          ? error.message
+          : 'Could not submit your report. Please try again.',
+      )
+    } finally {
+      isSubmittingRef.current = false
+      setSubmitting(false)
+    }
   }
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    submitReport()
+    void submitReport()
   }
 
   const handleSubmitClick = () => {
     submitClickedRef.current = true
-    submitReport()
+    void submitReport()
   }
 
   const handleFormKeyDown = (event: React.KeyboardEvent<HTMLFormElement>) => {
@@ -674,9 +683,22 @@ export const ReportWizard: React.FC<ReportWizardProps> = ({
                 <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-400 flex items-center gap-2">
                   <ShieldAlert size={16} className="text-teal-400 shrink-0" />
                   <span>
-                    A unique Report Tracking ID (e.g. <code>BMS-2026-XXXX</code>) will be generated upon submission.
+                    A unique Report Tracking ID will be generated upon submission.
                   </span>
                 </div>
+
+                {submitError && (
+                  <div
+                    role="alert"
+                    className="p-3.5 rounded-xl bg-rose-950/50 border border-rose-500/40 text-rose-200 text-xs flex items-start gap-2.5"
+                  >
+                    <AlertTriangle size={16} className="text-rose-400 shrink-0 mt-0.5" />
+                    <div>
+                      <strong className="font-semibold block text-rose-300">Submission failed</strong>
+                      <p className="mt-0.5 text-rose-200/90 leading-relaxed">{submitError}</p>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -688,7 +710,11 @@ export const ReportWizard: React.FC<ReportWizardProps> = ({
                   type="button"
                   variant="outline"
                   icon={ArrowLeft}
-                  onClick={() => setCurrentStep(currentStep - 1)}
+                  disabled={submitting}
+                  onClick={() => {
+                    setSubmitError(null)
+                    setCurrentStep(currentStep - 1)
+                  }}
                 >
                   Previous
                 </Button>

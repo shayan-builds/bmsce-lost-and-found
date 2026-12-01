@@ -97,6 +97,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       : categoryCountItems.length,
   }))
   const topLocations = Object.entries(items.reduce<Record<string, number>>((counts, item) => {
+    if (!item.locationId) return counts
     counts[item.locationId] = (counts[item.locationId] ?? 0) + 1
     return counts
   }, {}))
@@ -197,12 +198,16 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             >
               <p className="text-heading mb-3 text-sm font-bold">Top Locations</p>
               <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-              {topLocations.map((loc) => (
+              {topLocations.length === 0 ? (
+                <li className="text-muted text-xs">No location reports yet</li>
+              ) : (
+                topLocations.map((loc) => (
                   <li key={loc.name} className="flex items-center justify-between gap-3 text-xs">
                     <span className="text-body truncate">{loc.name}</span>
                     <span className="text-heading font-bold">{loc.count}</span>
                   </li>
-                ))}
+                ))
+              )}
               </ul>
             </Card>
             </motion.div>

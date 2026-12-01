@@ -27,7 +27,7 @@ export interface CategoryInfo {
   vaultRestricted: boolean
 }
 
-export type ItemStatus = 'Lost' | 'Found' | 'In Vault' | 'Claimed' | 'Disposed'
+export type ItemStatus = 'Lost' | 'Found' | 'In Vault' | 'Claimed' | 'Disposed' | 'Pending'
 
 export type ItemTone = 'teal' | 'amber' | 'red' | 'blue' | 'purple' | 'neutral'
 

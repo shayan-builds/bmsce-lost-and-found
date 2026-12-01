@@ -76,6 +76,7 @@ const statusTone: Record<ItemStatus, Item['tone']> = {
   'In Vault': 'blue',
   Claimed: 'teal',
   Disposed: 'neutral',
+  Pending: 'amber',
 }
 
 export const INITIAL_ITEMS: Item[] = seeds.map((seed, index) => {
