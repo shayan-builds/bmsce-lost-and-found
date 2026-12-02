@@ -18,6 +18,7 @@ import {
   INITIAL_AUDIT_LOGS,
 } from './data/mockData'
 import { createItemReport, fetchBrowseableItems, type CreateItemReportInput } from './lib/items'
+import { createClaim, fetchMyClaims } from './lib/claims'
 
 // Auth Components
 const LoginScreen = lazy(() => import('./components/auth/LoginScreen'))
@@ -105,6 +106,10 @@ export default function App() {
   const [itemsError, setItemsError] = useState<string | null>(null)
   const itemsRequestIdRef = useRef(0)
   const [claims, setClaims] = useState<Claim[]>(INITIAL_CLAIMS)
+  const [studentClaims, setStudentClaims] = useState<Claim[]>([])
+  const [studentClaimsLoading, setStudentClaimsLoading] = useState(false)
+  const [studentClaimsError, setStudentClaimsError] = useState<string | null>(null)
+  const studentClaimsRequestIdRef = useRef(0)
   const [vaultRecords, setVaultRecords] = useState<VaultRecord[]>(INITIAL_VAULT_RECORDS)
   const [disposalRecords, setDisposalRecords] = useState<DisposalRecord[]>(INITIAL_DISPOSAL_RECORDS)
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>(INITIAL_AUDIT_LOGS)
@@ -242,6 +247,35 @@ export default function App() {
     void loadItems()
   }, [currentUser?.id, loadItems])
 
+  const loadStudentClaims = useCallback(async () => {
+    if (!currentUser) return
+    const requestId = ++studentClaimsRequestIdRef.current
+    setStudentClaimsLoading(true)
+    setStudentClaimsError(null)
+    try {
+      const nextClaims = await fetchMyClaims(currentUser)
+      if (studentClaimsRequestIdRef.current === requestId) setStudentClaims(nextClaims)
+    } catch (error) {
+      if (studentClaimsRequestIdRef.current !== requestId) return
+      const message = error instanceof Error ? error.message : 'Unable to load your claims.'
+      setStudentClaims([])
+      setStudentClaimsError(message)
+    } finally {
+      if (studentClaimsRequestIdRef.current === requestId) setStudentClaimsLoading(false)
+    }
+  }, [currentUser])
+
+  useEffect(() => {
+    if (!currentUser || currentUser.role !== 'student') {
+      studentClaimsRequestIdRef.current += 1
+      setStudentClaims([])
+      setStudentClaimsError(null)
+      setStudentClaimsLoading(false)
+      return
+    }
+    void loadStudentClaims()
+  }, [currentUser?.id, currentUser?.role, loadStudentClaims])
+
   const navigateToReport = (locationId?: string, floor?: number) => {
     clearBrowseFilterQuery()
     setReportLocationPrefill({ locationId, floor })
@@ -336,42 +370,14 @@ export default function App() {
   }
 
   // Submit verification claim
-  const handleSubmitClaim = (claimData: Partial<Claim>) => {
-    const claimId = `CLM-2026-${Math.floor(100 + Math.random() * 900)}`
-    const newClaim: Claim = {
-      id: claimId,
-      itemId: claimData.itemId || '',
-      itemTitle: claimData.itemTitle || '',
-      categoryCode: claimData.categoryCode || 'C',
-      claimantEmail: currentUser?.email || 'student@bmsce.ac.in',
-      claimantName: currentUser?.name || 'Student',
-      claimantUsn: currentUser?.usn || '1BM22CS034',
-      submissionDate: 'Just now',
-      status: 'Under Review',
-      priority: claimData.priority || 'Normal',
-      answers: claimData.answers || [],
-      serialOrInvoiceProof: claimData.serialOrInvoiceProof,
+  const handleSubmitClaim = async (claimData: Parameters<typeof createClaim>[0]) => {
+    if (!currentUser || currentUser.role !== 'student') {
+      throw new Error('Sign in with a student account to submit a claim.')
     }
-
-    setClaims((prev) => [newClaim, ...prev])
-
-    // Increment item claimCount
-    setItems((prev) =>
-      prev.map((i) => (i.id === newClaim.itemId ? { ...i, claimCount: i.claimCount + 1 } : i))
-    )
-
-    // Add Audit Log
-    const newLog: AuditLog = {
-      id: `LOG-${Math.floor(100 + Math.random() * 900)}`,
-      timestamp: 'Just now',
-      staffId: 'BMS-AUTO-SYSTEM',
-      staffName: 'Intake System',
-      action: 'Claim Submitted',
-      targetId: newClaim.id,
-      details: `Claimant ${newClaim.claimantEmail} submitted verification for ${newClaim.itemTitle}.`,
-      tone: 'amber',
-    }
-    setAuditLogs((prev) => [newLog, ...prev])
+    const newClaim = await createClaim(claimData, currentUser)
+    setStudentClaims((prev) => [newClaim, ...prev.filter((claim) => claim.id !== newClaim.id)])
+    setStudentClaimsError(null)
+    return newClaim
   }
 
   // Admin Claim Updates
@@ -601,7 +607,10 @@ export default function App() {
 
             {studentScreen === 'claims' && (
               <MyClaims
-                claims={claims}
+                claims={studentClaims}
+                loading={studentClaimsLoading}
+                error={studentClaimsError}
+                onRetry={() => void loadStudentClaims()}
                 onOpenReport={() => navigateToReport()}
               />
             )}

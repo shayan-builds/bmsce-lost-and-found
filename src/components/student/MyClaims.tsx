@@ -20,10 +20,13 @@ import {
 
 export interface MyClaimsProps {
   claims: Claim[]
+  loading: boolean
+  error: string | null
+  onRetry: () => void
   onOpenReport: () => void
 }
 
-export const MyClaims: React.FC<MyClaimsProps> = ({ claims, onOpenReport }) => {
+export const MyClaims: React.FC<MyClaimsProps> = ({ claims, loading, error, onRetry, onOpenReport }) => {
   const [selectedTab, setSelectedTab] = useState<string>('All')
   const [activeClaimModal, setActiveClaimModal] = useState<Claim | null>(null)
 
@@ -109,7 +112,19 @@ export const MyClaims: React.FC<MyClaimsProps> = ({ claims, onOpenReport }) => {
       </div>
 
       {/* Claims List */}
-      {filteredClaims.length === 0 ? (
+      {loading ? (
+        <div className="p-12 text-center bg-zinc-900/40 border border-zinc-800/80 rounded-2xl" role="status">
+          <Clock size={22} className="text-teal-400 mx-auto mb-3 animate-pulse" />
+          <p className="text-sm font-semibold text-zinc-300">Loading your claims…</p>
+        </div>
+      ) : error ? (
+        <div className="p-8 text-center bg-zinc-900/40 border border-rose-900/70 rounded-2xl space-y-3" role="alert">
+          <AlertCircle size={22} className="text-rose-400 mx-auto" />
+          <p className="text-sm font-semibold text-zinc-200">Could not load your claims</p>
+          <p className="text-xs text-zinc-400 max-w-xl mx-auto">{error}</p>
+          <Button variant="outline" size="sm" onClick={onRetry}>Try again</Button>
+        </div>
+      ) : filteredClaims.length === 0 ? (
         <div className="p-12 text-center bg-zinc-900/40 border border-zinc-800/80 rounded-2xl space-y-3">
           <div className="w-12 h-12 rounded-full bg-zinc-800 text-zinc-500 mx-auto flex items-center justify-center">
             <Filter size={20} />
