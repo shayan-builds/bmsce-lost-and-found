@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { Item, Claim, User } from '../../types'
+import type { CreateClaimInput } from '../../lib/claims'
 import { getLocationLabel } from '../../data/locations'
 import { CATEGORIES_CONFIG } from '../../data/mockData'
 import Modal from '../common/Modal'
@@ -7,12 +8,10 @@ import Button from '../common/Button'
 import CategoryBadge from '../common/CategoryBadge'
 import {
   ShieldAlert,
-  Upload,
   CheckCircle2,
   FileText,
   Lock,
   AlertTriangle,
-  HelpCircle,
 } from 'lucide-react'
 
 export interface ClaimModalProps {
@@ -20,7 +19,7 @@ export interface ClaimModalProps {
   isOpen: boolean
   onClose: () => void
   user: User
-  onSubmitClaim: (claim: Partial<Claim>) => void
+  onSubmitClaim: (claim: CreateClaimInput) => Promise<Claim>
 }
 
 export const ClaimModal: React.FC<ClaimModalProps> = ({
@@ -30,16 +29,17 @@ export const ClaimModal: React.FC<ClaimModalProps> = ({
   user,
   onSubmitClaim,
 }) => {
-  if (!item) return null
-
-  const catConfig = CATEGORIES_CONFIG[item.categoryCode] || CATEGORIES_CONFIG.C
-
   const [answer1, setAnswer1] = useState('')
   const [answer2, setAnswer2] = useState('')
   const [invoiceOrSerial, setInvoiceOrSerial] = useState('')
-  const [fileName, setFileName] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [submittedClaim, setSubmittedClaim] = useState<Claim | null>(null)
+
+  if (!item) return null
+
+  const catConfig = CATEGORIES_CONFIG[item.categoryCode] || CATEGORIES_CONFIG.C
 
   // Category specific questions
   const getQuestions = () => {
@@ -94,36 +94,27 @@ export const ClaimModal: React.FC<ClaimModalProps> = ({
 
   const q = getQuestions()
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setSubmitting(true)
-
-    setTimeout(() => {
-      setSubmitting(false)
-      setSubmitted(true)
-
-      onSubmitClaim({
+    setSubmitError(null)
+    try {
+      const claim = await onSubmitClaim({
         itemId: item.id,
         itemTitle: item.title,
         categoryCode: item.categoryCode,
-        claimantEmail: user.email,
-        claimantName: user.name,
-        claimantUsn: user.usn || '1BM22CS034',
-        submissionDate: 'Just now',
-        status: 'Under Review',
-        priority: item.categoryCode === 'A' || item.categoryCode === 'B' ? 'Urgent' : 'Normal',
         answers: [
-          { question: q.q1, answer: answer1 },
-          { question: q.q2, answer: answer2 },
+          { question: q.q1, answer: answer1.trim() },
+          { question: q.q2, answer: answer2.trim() },
         ],
-        serialOrInvoiceProof: invoiceOrSerial || (fileName ? `${fileName} (Uploaded)` : undefined),
+        proofText: invoiceOrSerial.trim() || undefined,
       })
-    }, 800)
-  }
-
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setFileName(e.target.files[0].name)
+      setSubmittedClaim(claim)
+      setSubmitted(true)
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : 'Your claim could not be saved. Please try again.')
+    } finally {
+      setSubmitting(false)
     }
   }
 
@@ -132,6 +123,8 @@ export const ClaimModal: React.FC<ClaimModalProps> = ({
       isOpen={isOpen}
       onClose={() => {
         setSubmitted(false)
+        setSubmittedClaim(null)
+        setSubmitError(null)
         onClose()
       }}
       title={
@@ -157,7 +150,7 @@ export const ClaimModal: React.FC<ClaimModalProps> = ({
             <CheckCircle2 size={36} />
           </div>
           <h4 className="text-xl font-bold text-white tracking-tight">
-            Claim Under Review (Ref: CLM-2026-{Math.floor(100 + Math.random() * 900)})
+            Claim Under Review (Ref: {submittedClaim?.id})
           </h4>
           <p className="text-sm text-zinc-400 max-w-md mx-auto leading-relaxed">
             Our campus security team will review your proof against the secured item records. You will receive an update in the{' '}
@@ -258,27 +251,20 @@ export const ClaimModal: React.FC<ClaimModalProps> = ({
             </div>
           )}
 
-          {/* Proof / Invoice Upload Box */}
+          {/* Text proof is saved to claims.proof_text; file uploads are outside this workflow. */}
           <div>
-            <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-              {q.proofLabel} {q.requiresProof && <span className="text-rose-400">*</span>}
-            </label>
-            <label className="border-2 border-dashed border-zinc-800 hover:border-zinc-700 rounded-xl p-4 flex flex-col items-center justify-center cursor-pointer bg-zinc-900/40 hover:bg-zinc-900/80 transition-colors">
-              <Upload size={22} className="text-zinc-500 mb-1.5" />
-              <span className="text-xs text-zinc-300 font-medium">
-                {fileName ? `Attached: ${fileName}` : 'Click to attach photo, invoice, or receipt (PDF/PNG/JPG)'}
-              </span>
-              <span className="text-[10px] text-zinc-500 mt-0.5">
-                Proof files are strictly encrypted and visible exclusively to Chief Security Officers.
-              </span>
-              <input
-                type="file"
-                className="hidden"
-                required={q.requiresProof && !fileName && !invoiceOrSerial}
-                onChange={handleFileUpload}
-              />
-            </label>
+            <div className="p-3.5 rounded-xl bg-zinc-900/60 border border-zinc-800 text-xs text-zinc-400 flex items-start gap-2.5">
+              <FileText size={15} className="text-zinc-500 shrink-0 mt-0.5" />
+              <p>File attachments are not available here. Describe text proof in your answers; the serial or invoice details above are saved with your claim.</p>
+            </div>
           </div>
+
+          {submitError && (
+            <div role="alert" className="p-3.5 rounded-xl bg-rose-950/40 border border-rose-500/30 text-rose-200 text-xs flex items-start gap-2.5">
+              <AlertTriangle size={15} className="text-rose-400 shrink-0 mt-0.5" />
+              <span>{submitError}</span>
+            </div>
+          )}
 
           {/* Actions */}
           <div className="pt-3 border-t border-zinc-800 flex items-center justify-between">
