@@ -9,16 +9,26 @@ import {
   AuditLog,
   StudentScreen,
   AdminScreen,
-  ClaimStatus,
 } from './types'
 import {
-  INITIAL_CLAIMS,
   INITIAL_VAULT_RECORDS,
   INITIAL_DISPOSAL_RECORDS,
   INITIAL_AUDIT_LOGS,
 } from './data/mockData'
 import { createItemReport, fetchBrowseableItems, type CreateItemReportInput } from './lib/items'
-import { createClaim, fetchMyClaims } from './lib/claims'
+import {
+  createClaim,
+  fetchClaimsForAdmin,
+  fetchMyClaims,
+  updateClaimDecision,
+  type ClaimDecision,
+} from './lib/claims'
+import {
+  fetchAdminItemReports,
+  updateItemReportVerification,
+  type AdminItemReport,
+  type ItemReportStatus,
+} from './lib/itemReports'
 
 // Auth Components
 const LoginScreen = lazy(() => import('./components/auth/LoginScreen'))
@@ -38,6 +48,7 @@ import AdminSidebar from './components/admin/AdminSidebar'
 import AdminHeader from './components/admin/AdminHeader'
 import AdminOverview from './components/admin/AdminOverview'
 import VerificationQueue from './components/admin/VerificationQueue'
+import ItemReportsQueue from './components/admin/ItemReportsQueue'
 import VaultManagement from './components/admin/VaultManagement'
 import DisposalSchedule from './components/admin/DisposalSchedule'
 import AuditLogs from './components/admin/AuditLogs'
@@ -105,7 +116,14 @@ export default function App() {
   const [itemsLoading, setItemsLoading] = useState(false)
   const [itemsError, setItemsError] = useState<string | null>(null)
   const itemsRequestIdRef = useRef(0)
-  const [claims, setClaims] = useState<Claim[]>(INITIAL_CLAIMS)
+  const [adminClaims, setAdminClaims] = useState<Claim[]>([])
+  const [adminClaimsLoading, setAdminClaimsLoading] = useState(false)
+  const [adminClaimsError, setAdminClaimsError] = useState<string | null>(null)
+  const adminClaimsRequestIdRef = useRef(0)
+  const [adminItemReports, setAdminItemReports] = useState<AdminItemReport[]>([])
+  const [adminItemReportsLoading, setAdminItemReportsLoading] = useState(false)
+  const [adminItemReportsError, setAdminItemReportsError] = useState<string | null>(null)
+  const adminItemReportsRequestIdRef = useRef(0)
   const [studentClaims, setStudentClaims] = useState<Claim[]>([])
   const [studentClaimsLoading, setStudentClaimsLoading] = useState(false)
   const [studentClaimsError, setStudentClaimsError] = useState<string | null>(null)
@@ -276,6 +294,64 @@ export default function App() {
     void loadStudentClaims()
   }, [currentUser?.id, currentUser?.role, loadStudentClaims])
 
+  const loadAdminClaims = useCallback(async () => {
+    if (!currentUser || currentUser.role !== 'admin') return
+    const requestId = ++adminClaimsRequestIdRef.current
+    setAdminClaimsLoading(true)
+    setAdminClaimsError(null)
+    try {
+      const nextClaims = await fetchClaimsForAdmin(currentUser)
+      if (adminClaimsRequestIdRef.current === requestId) setAdminClaims(nextClaims)
+    } catch (error) {
+      if (adminClaimsRequestIdRef.current !== requestId) return
+      const message = error instanceof Error ? error.message : 'Unable to load the verification queue.'
+      setAdminClaims([])
+      setAdminClaimsError(message)
+    } finally {
+      if (adminClaimsRequestIdRef.current === requestId) setAdminClaimsLoading(false)
+    }
+  }, [currentUser])
+
+  useEffect(() => {
+    if (!currentUser || currentUser.role !== 'admin') {
+      adminClaimsRequestIdRef.current += 1
+      setAdminClaims([])
+      setAdminClaimsError(null)
+      setAdminClaimsLoading(false)
+      return
+    }
+    void loadAdminClaims()
+  }, [currentUser?.id, currentUser?.role, loadAdminClaims])
+
+  const loadAdminItemReports = useCallback(async () => {
+    if (!currentUser || currentUser.role !== 'admin') return
+    const requestId = ++adminItemReportsRequestIdRef.current
+    setAdminItemReportsLoading(true)
+    setAdminItemReportsError(null)
+    try {
+      const nextReports = await fetchAdminItemReports(currentUser)
+      if (adminItemReportsRequestIdRef.current === requestId) setAdminItemReports(nextReports)
+    } catch (error) {
+      if (adminItemReportsRequestIdRef.current !== requestId) return
+      const message = error instanceof Error ? error.message : 'Unable to load item reports.'
+      setAdminItemReports([])
+      setAdminItemReportsError(message)
+    } finally {
+      if (adminItemReportsRequestIdRef.current === requestId) setAdminItemReportsLoading(false)
+    }
+  }, [currentUser])
+
+  useEffect(() => {
+    if (!currentUser || currentUser.role !== 'admin') {
+      adminItemReportsRequestIdRef.current += 1
+      setAdminItemReports([])
+      setAdminItemReportsError(null)
+      setAdminItemReportsLoading(false)
+      return
+    }
+    void loadAdminItemReports()
+  }, [currentUser?.id, currentUser?.role, loadAdminItemReports])
+
   const navigateToReport = (locationId?: string, floor?: number) => {
     clearBrowseFilterQuery()
     setReportLocationPrefill({ locationId, floor })
@@ -380,39 +456,33 @@ export default function App() {
     return newClaim
   }
 
-  // Admin Claim Updates
-  const handleUpdateClaimStatus = (
+  const handleUpdateClaimDecision = async (
     claimId: string,
-    newStatus: ClaimStatus,
-    adminNotes?: string,
-    collectionSchedule?: Claim['collectionSchedule']
+    decision: ClaimDecision,
+    rejectionReason?: string,
   ) => {
-    setClaims((prev) =>
-      prev.map((c) =>
-        c.id === claimId
-          ? {
-              ...c,
-              status: newStatus,
-              adminNotes: adminNotes || c.adminNotes,
-              collectionSchedule: collectionSchedule || c.collectionSchedule,
-            }
-          : c
-      )
-    )
-
-    // Add audit log
-    const target = claims.find((c) => c.id === claimId)
-    const newLog: AuditLog = {
-      id: `LOG-${Math.floor(100 + Math.random() * 900)}`,
-      timestamp: 'Just now',
-      staffId: currentUser?.staffId || 'BMS-STAFF-019',
-      staffName: currentUser?.name || 'Capt. R. Suresh',
-      action: `Claim ${newStatus}`,
-      targetId: claimId,
-      details: adminNotes || `Status updated to ${newStatus} for item ${target?.itemTitle}`,
-      tone: newStatus === 'Approved' ? 'teal' : newStatus === 'Rejected' ? 'red' : 'amber',
+    if (!currentUser || currentUser.role !== 'admin') {
+      throw new Error('Admin access is required to update a claim.')
     }
-    setAuditLogs((prev) => [newLog, ...prev])
+    const updated = await updateClaimDecision(currentUser, claimId, decision, rejectionReason)
+    setAdminClaims((prev) => prev.map((claim) => (
+      claim.id === updated.id
+        ? { ...claim, status: updated.status, rejectionReason: updated.rejectionReason }
+        : claim
+    )))
+  }
+
+  const handleUpdateItemReportVerification = async (
+    reportId: string,
+    verificationStatus: Exclude<ItemReportStatus, 'pending'>,
+  ) => {
+    if (!currentUser || currentUser.role !== 'admin') {
+      throw new Error('Admin access is required to update an item report.')
+    }
+    const savedStatus = await updateItemReportVerification(currentUser, reportId, verificationStatus)
+    setAdminItemReports((prev) => prev.map((report) => (
+      report.id === reportId ? { ...report, verificationStatus: savedStatus } : report
+    )))
   }
 
   // Admin Vault Assign
@@ -632,7 +702,7 @@ export default function App() {
             onLogout={handleLogout}
             user={currentUser}
             pendingClaimsCount={
-              claims.filter((c) => c.status === 'Under Review' || c.status === 'Proof Requested').length
+              adminClaims.filter((c) => c.status === 'Under Review' || c.status === 'Proof Requested').length
             }
             overdueDisposalsCount={
               disposalRecords.filter((d) => d.status === 'Overdue').length
@@ -646,6 +716,8 @@ export default function App() {
                   ? 'Security Overview'
                   : adminScreen === 'queue'
                   ? 'Verification Queue'
+                  : adminScreen === 'item-reports'
+                    ? 'Item Reports'
                   : adminScreen === 'vault'
                   ? 'Vault & Physical Custody'
                   : adminScreen === 'disposal'
@@ -662,7 +734,7 @@ export default function App() {
             <main className="flex-1 overflow-y-auto">
               {adminScreen === 'overview' && (
                 <AdminOverview
-                  claims={claims}
+                  claims={adminClaims}
                   items={items}
                   auditLogs={auditLogs}
                   onNavigateToQueue={() => setAdminScreen('queue')}
@@ -673,8 +745,21 @@ export default function App() {
 
               {adminScreen === 'queue' && (
                 <VerificationQueue
-                  claims={claims}
-                  onUpdateClaimStatus={handleUpdateClaimStatus}
+                  claims={adminClaims}
+                  loading={adminClaimsLoading}
+                  error={adminClaimsError}
+                  onRetry={() => void loadAdminClaims()}
+                  onUpdateClaimDecision={handleUpdateClaimDecision}
+                />
+              )}
+
+              {adminScreen === 'item-reports' && (
+                <ItemReportsQueue
+                  reports={adminItemReports}
+                  loading={adminItemReportsLoading}
+                  error={adminItemReportsError}
+                  onRetry={() => void loadAdminItemReports()}
+                  onDecision={handleUpdateItemReportVerification}
                 />
               )}
 

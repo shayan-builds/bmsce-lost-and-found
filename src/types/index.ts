@@ -138,5 +138,5 @@ export interface AuditLog {
 }
 
 export type StudentScreen = 'dashboard' | 'report' | 'claims' | 'analytics' | 'notifications'
-export type AdminScreen = 'overview' | 'queue' | 'vault' | 'disposal' | 'audit' | 'analytics'
+export type AdminScreen = 'overview' | 'queue' | 'item-reports' | 'vault' | 'disposal' | 'audit' | 'analytics'
 export type AppScreen = 'login' | StudentScreen | AdminScreen
