@@ -4,6 +4,7 @@ import Brand from '../common/Brand'
 import {
   LayoutDashboard,
   ClipboardList,
+  FileCheck2,
   Vault,
   Trash2,
   FileText,
@@ -46,6 +47,12 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       icon: ClipboardList,
       badge: pendingClaimsCount > 0 ? `${pendingClaimsCount} Pending` : null,
       badgeColor: 'bg-amber-950 text-amber-300 border-amber-500/40',
+    },
+    {
+      id: 'item-reports' as AdminScreen,
+      label: 'Item Reports',
+      icon: FileCheck2,
+      badge: null,
     },
     {
       id: 'vault' as AdminScreen,
