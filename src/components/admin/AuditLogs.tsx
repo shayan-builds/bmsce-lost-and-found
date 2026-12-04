@@ -7,6 +7,7 @@ const eventLabels: Record<AuditEventType, string> = {
   'item.report_submitted': 'Report submitted',
   'item.report_approved': 'Report approved',
   'item.report_rejected': 'Report rejected',
+  'item.vault_checked_in': 'Item checked into vault',
   'item.handed_over': 'Item handed over',
   'claim.submitted': 'Claim submitted',
   'claim.approved': 'Claim approved',
@@ -57,7 +58,7 @@ export default function AuditLogs({ user }: { user: User }) {
       <header className="pb-4 border-b border-zinc-800">
         <span className="text-[11px] font-bold tracking-widest text-teal-400 uppercase">Admin activity history</span>
         <h2 className="text-xl sm:text-2xl font-extrabold text-white mt-1">Audit Logs</h2>
-        <p className="text-xs text-zinc-400 mt-1">Database recorded report, claim, and persisted handover events. Personal claim details are not included.</p>
+        <p className="text-xs text-zinc-400 mt-1">Database recorded report, claim, vault check-in, and handover events. Personal claim details are not included.</p>
       </header>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-zinc-900 border border-zinc-800 rounded-2xl">

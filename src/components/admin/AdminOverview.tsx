@@ -186,7 +186,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
                 className="p-3 rounded-xl bg-zinc-950/60 border border-zinc-800/70 space-y-1 text-xs"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-zinc-200">{log.eventType === "item.handed_over" ? "Item handed over" : log.eventType.replace(/\./g, " ")}</span>
+                  <span className="font-bold text-zinc-200">{log.eventType === "item.handed_over" ? "Item handed over" : log.eventType === "item.vault_checked_in" ? "Item checked into vault" : log.eventType.replace(/\./g, " ")}</span>
                   <span className="font-mono text-[10px] text-zinc-500">{new Date(log.occurredAt).toLocaleString()}</span>
                 </div>
                 <p className="text-zinc-400 text-[11px] leading-relaxed">{auditMetadataText(log.metadata)}</p>
