@@ -100,6 +100,7 @@ export default function App() {
   const [authEmail, setAuthEmail] = useState('')
   const [authLoading, setAuthLoading] = useState(true)
   const [authError, setAuthError] = useState<string | undefined>()
+  const authIdentityRef = useRef<string | null>(null)
   const [currentView, setCurrentView] = useState<'student' | 'admin'>('student')
 
   // Screen Navigations
@@ -143,14 +144,24 @@ export default function App() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!active) return
       authEventObserved = true
-      setAuthUserId(session?.user.id ?? null)
-      setAuthEmail(session?.user.email ?? '')
+      const nextUserId = session?.user.id ?? null
+      const nextEmail = session?.user.email ?? ''
+      const nextIdentity = nextUserId ? `${nextUserId}:${nextEmail}` : null
+      const identityChanged = authIdentityRef.current !== nextIdentity
+      authIdentityRef.current = nextIdentity
+      setAuthUserId(nextUserId)
+      setAuthEmail(nextEmail)
       if (!session) {
         setCurrentUser(null)
         setAuthLoading(false)
       } else {
-        setAuthLoading(true)
-        setAuthError(undefined)
+        // Token refreshes can fire when a background tab becomes active. The
+        // profile effect only runs when the identity changes, so don't leave
+        // same-user refreshes stuck on the session-restoration screen.
+        if (identityChanged) {
+          setAuthLoading(true)
+          setAuthError(undefined)
+        }
       }
     })
 
@@ -158,6 +169,9 @@ export default function App() {
       if (!active) return
       // A newer auth event wins over this one-time session snapshot.
       if (authEventObserved) return
+      authIdentityRef.current = data.session
+        ? `${data.session.user.id}:${data.session.user.email ?? ''}`
+        : null
       if (error) {
         console.error('[auth] Session restoration failed', { stage: 'get_session' })
         setAuthError(`Could not restore your session: ${error.message}`)
@@ -766,7 +780,7 @@ export default function App() {
                   loading={disposalLoading}
                   error={disposalError}
                   onRetry={() => void loadDisposalSchedule()}
-                  onExecuteDisposal={handleExecuteDisposal}
+                  onExecuteDisposal={async (itemId, method) => { await handleExecuteDisposal(itemId, method) }}
                 />
               )}
 
