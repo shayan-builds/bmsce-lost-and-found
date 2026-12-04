@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { fadeUp, staggerContainer } from '../../lib/motion'
-import type { Item } from '../../types'
+import type { Item, Claim } from '../../types'
 import { CAMPUS_LOCATIONS, CAMPUS_LOCATION_BY_ID } from '../../data/locations'
 import HeroSection from './HeroSection'
 import ItemCard from './ItemCard'
@@ -59,7 +59,9 @@ function matchesQuery(item: Item, query: string) {
 
 export interface StudentDashboardProps {
   items: Item[]
+  claims?: Claim[]
   loading?: boolean
+  claimsLoading?: boolean
   error?: string | null
   onRetry?: () => void
   onOpenItem: (item: Item) => void
@@ -68,7 +70,9 @@ export interface StudentDashboardProps {
 
 export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   items,
+  claims,
   loading = false,
+  claimsLoading = false,
   error = null,
   onRetry,
   onOpenItem,
@@ -130,6 +134,15 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     selectedCategory === 'All Items' || item.categoryCode === CATEGORIES.find((category) => category.label === selectedCategory)?.code),
   [categoryCountItems, selectedCategory])
 
+  // Real statistics derived from application data
+  const openReportsCount = useMemo(() => items.filter((item) => item.status === 'Lost').length, [items])
+  const reunitedItemsCount = useMemo(() => items.filter((item) => item.status === 'Claimed').length, [items])
+  const claimsAwaitingReviewCount = useMemo(() => {
+    if (!claims) return 0
+    return claims.filter((claim) => claim.status === 'Under Review' || claim.status === 'Proof Requested').length
+  }, [claims])
+  const inVaultCount = useMemo(() => items.filter((item) => item.status === 'In Vault').length, [items])
+
   const filtersActive = Boolean(selectedLocation || selectedFloor || selectedStatus !== 'All' || selectedCategory !== 'All Items' || searchDraft.trim())
   const selectedLocationInfo = CAMPUS_LOCATION_BY_ID[selectedLocation]
   const clearFilters = () => {
@@ -163,11 +176,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10 text-left" id="browse-items-section">
-        <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-80px' }} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <motion.div variants={fadeUp}><StatCard label="Open Reports" value="42" note="8 logged this week" icon={Inbox} tone="navy" /></motion.div>
-          <motion.div variants={fadeUp}><StatCard label="Items Reunited" value="318" note="+24 verified this month" icon={PackageCheck} tone="teal" /></motion.div>
-          <motion.div variants={fadeUp}><StatCard label="Claims Awaiting Review" value="7" note="Reviewed within 24h" icon={Clock} tone="amber" /></motion.div>
-          <motion.div variants={fadeUp}><StatCard label="Currently in Vault" value="26" note="Chief Security custody" icon={Vault} tone="blue" /></motion.div>
+        <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-80px' }} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <motion.div variants={fadeUp}><StatCard label="Open Reports" value={openReportsCount} note="Items reported lost" icon={Inbox} tone="navy" /></motion.div>
+          <motion.div variants={fadeUp}><StatCard label="Items Reunited" value={reunitedItemsCount} note="Returned to owners" icon={PackageCheck} tone="teal" /></motion.div>
+          <motion.div variants={fadeUp}><StatCard label="Claims Awaiting Review" value={claimsAwaitingReviewCount} note={claimsLoading ? 'Loading…' : 'Pending verification'} icon={Clock} tone="amber" /></motion.div>
+          <motion.div variants={fadeUp}><StatCard label="Currently in Vault" value={inVaultCount} note="Chief Security custody" icon={Vault} tone="blue" /></motion.div>
         </motion.div>
 
         <motion.div className="space-y-4" variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-80px' }}>
@@ -217,20 +230,20 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         {loading ? (
           <div role="status" aria-busy="true" className="space-y-4">
             <p className="sr-only">Loading campus items…</p>
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {Array.from({ length: 6 }, (_, index) => (
                 <div
                   key={index}
-                  className="flex h-[340px] flex-col overflow-hidden rounded-2xl border border-zinc-800/80 bg-zinc-900/80 animate-pulse"
+                  className="flex h-[340px] flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--color-surface-2)] animate-pulse"
                 >
-                  <div className="h-44 w-full bg-zinc-950/90" />
-                  <div className="flex flex-1 flex-col justify-between p-4">
+                  <div className="h-44 w-full bg-[var(--color-surface-2)]/90" />
+                  <div className="flex flex-1 flex-col justify-between p-5">
                     <div className="space-y-2.5">
                       <div className="h-4 w-3/4 rounded bg-zinc-800" />
                       <div className="h-3 w-full rounded bg-zinc-800/70" />
                       <div className="h-3 w-2/3 rounded bg-zinc-800/70" />
                     </div>
-                    <div className="space-y-2 border-t border-zinc-800/80 pt-3">
+                    <div className="space-y-2 border-t border-[var(--border)] pt-3">
                       <div className="h-3 w-1/2 rounded bg-zinc-800/70" />
                       <div className="h-8 w-full rounded-xl bg-zinc-800" />
                     </div>
@@ -240,7 +253,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             </div>
           </div>
         ) : error ? (
-          <div role="alert" className="space-y-3 rounded-2xl border border-rose-500/30 bg-rose-950/25 p-8 py-14 text-center">
+          <div role="alert" className="space-y-3 rounded-[var(--radius-lg)] border border-rose-500/30 bg-rose-950/25 p-8 py-14 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-rose-950/80 text-rose-400 border border-rose-500/30">
               <AlertTriangle size={22} />
             </div>
@@ -251,7 +264,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 <button
                   type="button"
                   onClick={onRetry}
-                  className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-surface-2 px-4 text-xs font-semibold text-heading transition-colors hover:border-white/20 hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--color-surface-2)] px-4 text-xs font-semibold text-[var(--color-text-primary)] transition-colors hover:border-white/20 hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   <RefreshCw size={14} />
                   Retry
@@ -260,7 +273,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             )}
           </div>
         ) : items.length === 0 ? (
-          <div className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-8 py-16 text-center">
+          <div className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--color-surface-2)]/40 p-8 py-16 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-zinc-800 text-zinc-400">
               <Inbox size={22} />
             </div>
@@ -272,21 +285,21 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigateToReport(selectedLocation || undefined, selectedFloor ?? selectedLocationInfo?.floor)}
-                className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-xl bg-teal-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-teal-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-[var(--radius-md)] bg-teal-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-teal-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 Report a lost or found item
               </button>
             </div>
           </div>
-        ) : filteredItems.length === 0 ? <div className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-8 py-16 text-center">
+        ) : filteredItems.length === 0 ? <div className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--color-surface-2)]/40 p-8 py-16 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-zinc-800 text-zinc-500"><Search size={22} /></div>
           <h3 className="text-base font-bold text-white">No items match these filters</h3>
-          <div className="flex flex-wrap justify-center gap-3"><button type="button" onClick={clearFilters} className="inline-flex min-h-10 items-center justify-center rounded-xl border border-line bg-surface-2 px-4 text-xs font-semibold text-heading transition-colors hover:border-white/20 hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Clear filters</button><button type="button" onClick={() => onNavigateToReport(selectedLocation || undefined, selectedFloor ?? selectedLocationInfo?.floor)} className="inline-flex min-h-10 items-center justify-center rounded-xl bg-teal-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-teal-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Report a lost item here</button></div>
+          <div className="flex flex-wrap justify-center gap-3"><button type="button" onClick={clearFilters} className="inline-flex min-h-10 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--color-surface-2)] px-4 text-xs font-semibold text-[var(--color-text-primary)] transition-colors hover:border-white/20 hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Clear filters</button><button type="button" onClick={() => onNavigateToReport(selectedLocation || undefined, selectedFloor ?? selectedLocationInfo?.floor)} className="inline-flex min-h-10 items-center justify-center rounded-[var(--radius-md)] bg-teal-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-teal-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Report a lost item here</button></div>
         </div> : <>
-          <motion.div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-80px' }}>
+          <motion.div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-80px' }}>
             <AnimatePresence mode="popLayout" initial={false}>{filteredItems.slice(0, visibleCount).map((item) => <motion.div key={item.id} layout={!reduceMotion} initial={reduceMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: 8 }} transition={{ duration: reduceMotion ? 0 : 0.35, ease: [0.22, 1, 0.36, 1] }}><ItemCard item={item} onViewDetails={onOpenItem} /></motion.div>)}</AnimatePresence>
           </motion.div>
-          {filteredItems.length > visibleCount && <div className="flex justify-center"><button type="button" onClick={() => setVisibleCount((count) => count + 12)} className="inline-flex min-h-10 items-center justify-center rounded-xl border border-line bg-surface-2 px-5 text-sm font-semibold text-heading transition-colors hover:border-white/20 hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Load more</button></div>}
+          {filteredItems.length > visibleCount && <div className="flex justify-center"><button type="button" onClick={() => setVisibleCount((count) => count + 12)} className="inline-flex min-h-10 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--color-surface-2)] px-5 text-sm font-semibold text-[var(--color-text-primary)] transition-colors hover:border-white/20 hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Load more</button></div>}
         </>}
       </div>
     </div>

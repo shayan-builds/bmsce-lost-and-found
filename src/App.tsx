@@ -654,7 +654,9 @@ export default function App() {
             {studentScreen === 'dashboard' && (
               <StudentDashboard
                 items={items}
+                claims={studentClaims}
                 loading={itemsLoading}
+                claimsLoading={studentClaimsLoading}
                 error={itemsError}
                 onRetry={loadItems}
                 onOpenItem={(item) => setDetailItem(item)}

@@ -1,9 +1,8 @@
 import React from 'react'
-import { motion } from 'motion/react'
 import { Item } from '../../types'
 import CategoryBadge from '../common/CategoryBadge'
 import StatusBadge from '../common/StatusBadge'
-import { MapPin, Clock, ArrowRight, ShieldCheck, Eye } from 'lucide-react'
+import { MapPin, Clock, ShieldCheck, Eye, ArrowRight, Image as ImageIcon } from 'lucide-react'
 
 export interface ItemCardProps {
   item: Item
@@ -11,70 +10,76 @@ export interface ItemCardProps {
 }
 
 export const ItemCard: React.FC<ItemCardProps> = ({ item, onViewDetails }) => {
+  const [imageError, setImageError] = React.useState(false)
+  const hasImage = Boolean(item.image) && !imageError
+
+  const handleImageError = () => {
+    setImageError(true)
+  }
+
   return (
-    <motion.article
-      whileHover={{ y: -4 }}
-      transition={{ duration: 0.2, ease: 'easeOut' }}
-      onClick={() => onViewDetails(item)}
-      className="group relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-zinc-800/80 bg-zinc-900/80 shadow-lg shadow-black/40 after:pointer-events-none after:absolute after:inset-0 after:rounded-2xl after:border after:border-white/20 after:opacity-0 after:transition-opacity after:duration-200 hover:after:opacity-100"
+    <article
+      className="group relative flex flex-col justify-between overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--color-surface)] shadow-[var(--shadow-sm)] transition-all duration-200 ease-out hover:-translate-y-[2px] hover:shadow-[var(--shadow-md)] hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--accent-ring)] focus-visible:ring-offset-[2px] focus-visible:ring-offset-[var(--color-surface)]"
     >
       {/* Top Image Preview & Status Overlays */}
-      <div className="relative h-44 w-full bg-zinc-950 overflow-hidden">
-        {item.image ? (
+      <div className="relative h-48 w-full overflow-hidden rounded-t-[calc(var(--radius-lg)-1px)]">
+        {hasImage ? (
           <img
             src={item.image}
             alt=""
-            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+            onError={handleImageError}
+            className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300 ease-out"
             loading="lazy"
+            decoding="async"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center text-zinc-600 bg-zinc-950/90 p-4 text-center">
-            <span className="text-xs font-semibold">Campus Photo Safe Protected</span>
-            <span className="text-[10px] text-zinc-700 mt-1">Image hidden for verification</span>
+          <div className="w-full h-full flex flex-col items-center justify-center text-center bg-[var(--color-surface-2)]">
+            <ImageIcon size={24} className="mx-auto text-[var(--color-text-muted)] mb-2" />
+            <span className="text-[10px] font-semibold text-[var(--color-text-muted)] tracking-wider uppercase">
+              No image available
+            </span>
           </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/20 to-transparent opacity-90" />
-
-        {/* Top Badges */}
         <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
-          <CategoryBadge categoryCode={item.categoryCode} size="sm" />
-          <StatusBadge status={item.status} />
+          <CategoryBadge categoryCode={item.categoryCode} size="sm" showLabel={false} />
+          <StatusBadge status={item.status} className="pointer-events-auto" />
         </div>
 
         {/* Item ID Tag */}
-        <div className="absolute bottom-2.5 left-3 pointer-events-none">
-          <span className="font-mono text-[10px] font-bold tracking-wider px-2 py-0.5 rounded bg-zinc-950/80 text-zinc-400 border border-zinc-800/80">
+        <div className="absolute bottom-3 left-3 pointer-events-none">
+          <span className="font-mono text-[10px] font-bold tracking-wider px-2 py-0.5 rounded bg-[var(--color-surface-2)]/80 text-[var(--color-text-muted)] border border-[var(--border)]">
             {item.id}
           </span>
         </div>
       </div>
 
       {/* Content Body */}
-      <div className="p-4 flex flex-col flex-1 justify-between gap-3 text-left">
+      <div className="p-5 flex flex-col flex-1 justify-between gap-3 text-left">
         <div>
-          <h3 className="text-sm font-bold text-white group-hover:text-teal-400 transition-colors line-clamp-1">
+          <h3 className="text-sm font-bold text-[var(--color-text-primary)] group-hover:text-teal-400 transition-colors line-clamp-1">
             {item.title}
           </h3>
-          <p className="text-xs text-zinc-400 line-clamp-2 mt-1 font-normal leading-relaxed">
-            {item.description}
-          </p>
+          {item.description && (
+            <p className="text-xs text-[var(--color-text-muted)] line-clamp-2 mt-1.5 font-normal leading-relaxed">
+              {item.description}
+            </p>
+          )}
         </div>
 
-        {/* Meta & Privacy Guaranteed Footprint */}
-        <div className="pt-3 border-t border-zinc-800/80 space-y-2 text-xs">
-          <div className="flex items-center gap-1.5 text-zinc-400">
-            <MapPin size={13} className="text-zinc-500 shrink-0" />
+        {/* Meta */}
+        <div className="pt-3 border-t border-[var(--border)] space-y-2 text-xs">
+          <div className="flex items-center gap-1.5 text-[var(--color-text-muted)]">
+            <MapPin size={13} className="shrink-0 text-[var(--color-text-muted)]" />
             <span className="truncate">{item.location}</span>
           </div>
 
-          <div className="flex items-center justify-between text-[11px] text-zinc-500">
+          <div className="flex items-center justify-between text-[10px] text-[var(--color-text-muted)]">
             <span className="flex items-center gap-1">
-              <Clock size={12} className="text-zinc-600" />
+              <Clock size={12} className="text-[var(--color-text-muted)]" />
               {item.date}
             </span>
-            {/* Privacy Guard Notice (Pillar 3 requirement) */}
             <span
-              className="inline-flex items-center gap-1 text-[10px] text-teal-400/90 font-medium"
+              className="inline-flex items-center gap-1 text-teal-400/90 font-medium"
               title="Reporter details protected by BMSCE Privacy Guard"
             >
               <ShieldCheck size={11} className="text-teal-400" />
@@ -84,15 +89,19 @@ export const ItemCard: React.FC<ItemCardProps> = ({ item, onViewDetails }) => {
         </div>
 
         {/* Action Button */}
-        <div className="pt-2">
-          <div className="w-full py-2 px-3 rounded-xl bg-zinc-800/80 group-hover:bg-teal-600 text-zinc-200 group-hover:text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors">
+        <div className="pt-1 mt-1">
+          <button
+            type="button"
+            onClick={() => onViewDetails(item)}
+            className="w-full py-2 px-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--color-surface-2)] text-[var(--color-text-secondary)] text-xs font-semibold flex items-center justify-center gap-2 transition-colors hover:bg-teal-600 hover:text-white hover:border-teal-600 focus-visible:outline-none focus-visible:ring-[2px] focus-visible:ring-[var(--accent-ring)] focus-visible:ring-offset-[2px] focus-visible:ring-offset-[var(--color-surface)]"
+          >
             <Eye size={14} />
             <span>View Details</span>
-            <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
-          </div>
+            <ArrowRight size={13} className="transition-transform" />
+          </button>
         </div>
       </div>
-    </motion.article>
+    </article>
   )
 }
 
