@@ -90,9 +90,13 @@ async function assertCurrentAdmin(user: User): Promise<void> {
 }
 
 function dateBounds(fromDate?: string, toDate?: string) {
+  const from = fromDate ? new Date(fromDate + 'T00:00:00.000+05:30') : undefined
+  const toExclusive = toDate
+    ? new Date(new Date(toDate + 'T00:00:00.000+05:30').getTime() + 24 * 60 * 60 * 1000)
+    : undefined
   return {
-    from: fromDate ? new Date(fromDate + 'T00:00:00.000+05:30').toISOString() : undefined,
-    to: toDate ? new Date(toDate + 'T23:59:59.999+05:30').toISOString() : undefined,
+    from: from?.toISOString(),
+    toExclusive: toExclusive?.toISOString(),
   }
 }
 
@@ -101,14 +105,15 @@ export async function fetchAdminAuditLogs(
   filters: { eventType?: AuditEventType; from?: string; to?: string } = {},
 ): Promise<AuditLogEntry[]> {
   await assertCurrentAdmin(user)
+  const bounds = dateBounds(filters.from, filters.to)
   let query = supabase
     .from('audit_logs')
     .select('id,event_type,entity_type,entity_id,actor_id,occurred_at,metadata')
     .order('occurred_at', { ascending: false })
     .order('id', { ascending: true })
   if (filters.eventType) query = query.eq('event_type', filters.eventType)
-  if (filters.from) query = query.gte('occurred_at', new Date(filters.from + 'T00:00:00.000Z').toISOString())
-  if (filters.to) query = query.lte('occurred_at', new Date(filters.to + 'T23:59:59.999Z').toISOString())
+  if (bounds.from) query = query.gte('occurred_at', bounds.from)
+  if (bounds.toExclusive) query = query.lt('occurred_at', bounds.toExclusive)
   const { data, error } = await query.limit(500)
   if (error) throw new Error('Could not load audit history (' + (error.code ?? 'query_error') + '): ' + error.message)
   return ((data ?? []) as unknown as AuditLogRow[]).map((row) => ({
@@ -135,7 +140,7 @@ export async function fetchRecoveryAnalytics(
     .order('created_at', { ascending: false })
     .order('id', { ascending: true })
   if (reportBounds.from) itemQuery = itemQuery.gte('created_at', reportBounds.from)
-  if (reportBounds.to) itemQuery = itemQuery.lte('created_at', reportBounds.to)
+  if (reportBounds.toExclusive) itemQuery = itemQuery.lt('created_at', reportBounds.toExclusive)
 
   const claimQuery = supabase
     .from('claims')
@@ -203,10 +208,12 @@ export async function fetchRecoveryAnalytics(
   }
 
   const eventFrom = handoverBounds.from ? Date.parse(handoverBounds.from) : Number.NEGATIVE_INFINITY
-  const eventTo = handoverBounds.to ? Date.parse(handoverBounds.to) : Number.POSITIVE_INFINITY
+  const eventToExclusive = handoverBounds.toExclusive
+    ? Date.parse(handoverBounds.toExclusive)
+    : Number.POSITIVE_INFINITY
   const handoversInRange = scopedHandoverEvents.filter((event) => {
     const occurredAt = Date.parse(event.occurred_at)
-    return occurredAt >= eventFrom && occurredAt <= eventTo
+    return occurredAt >= eventFrom && occurredAt < eventToExclusive
   })
   const recoveredInRange = new Set(handoversInRange.map((event) => event.entity_id))
   const monthlyRecoveredItems = new Map<string, Set<string>>()
