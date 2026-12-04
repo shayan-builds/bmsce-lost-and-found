@@ -6,14 +6,12 @@ import {
   Claim,
   VaultRecord,
   DisposalRecord,
-  AuditLog,
   StudentScreen,
   AdminScreen,
 } from './types'
 import {
   INITIAL_VAULT_RECORDS,
   INITIAL_DISPOSAL_RECORDS,
-  INITIAL_AUDIT_LOGS,
 } from './data/mockData'
 import { createItemReport, fetchBrowseableItems, type CreateItemReportInput } from './lib/items'
 import {
@@ -130,7 +128,6 @@ export default function App() {
   const studentClaimsRequestIdRef = useRef(0)
   const [vaultRecords, setVaultRecords] = useState<VaultRecord[]>(INITIAL_VAULT_RECORDS)
   const [disposalRecords, setDisposalRecords] = useState<DisposalRecord[]>(INITIAL_DISPOSAL_RECORDS)
-  const [auditLogs, setAuditLogs] = useState<AuditLog[]>(INITIAL_AUDIT_LOGS)
 
   // Global Modals State
   const [detailItem, setDetailItem] = useState<Item | null>(null)
@@ -413,19 +410,6 @@ export default function App() {
       }
     }
 
-    // Log to Audit Trail
-    const newLog: AuditLog = {
-      id: `LOG-${Math.floor(100 + Math.random() * 900)}`,
-      timestamp: 'Just now',
-      staffId: currentUser?.staffId || 'BMS-AUTO-01',
-      staffName: currentUser?.name || 'Student Portal',
-      action: `${newItem.status} Item Filed`,
-      targetId: newItem.id,
-      details: `${newItem.title} reported at ${newItem.location}. Category ${newItem.categoryCode} protocol initiated.`,
-      tone: newItem.status === 'Found' ? 'teal' : 'amber',
-    }
-    setAuditLogs((prev) => [newLog, ...prev])
-
     // If perishable category, add to disposal schedule
     if (newItem.isPerishable) {
       const newDisposal: DisposalRecord = {
@@ -521,19 +505,6 @@ export default function App() {
           : i
       )
     )
-
-    // Add audit log
-    const newLog: AuditLog = {
-      id: `LOG-${Math.floor(100 + Math.random() * 900)}`,
-      timestamp: 'Just now',
-      staffId: currentUser?.staffId || 'BMS-STAFF-019',
-      staffName: currentUser?.name || 'Capt. R. Suresh',
-      action: 'Vault Check-in',
-      targetId: itemId,
-      details: `Item assigned to ${vId} ${shlf}, ${bn}. Barcode tag generated.`,
-      tone: 'blue',
-    }
-    setAuditLogs((prev) => [newLog, ...prev])
   }
 
   // Admin Vault Checkout
@@ -552,18 +523,6 @@ export default function App() {
         prev.map((i) => (i.id === rec.itemId ? { ...i, status: 'Claimed' } : i))
       )
     }
-
-    const newLog: AuditLog = {
-      id: `LOG-${Math.floor(100 + Math.random() * 900)}`,
-      timestamp: 'Just now',
-      staffId: currentUser?.staffId || 'BMS-STAFF-019',
-      staffName: staffName,
-      action: 'Handover Completed',
-      targetId: rec?.itemId || recordId,
-      details: `Belonging discharged from vault to verified student ${claimant}. ID signature checked.`,
-      tone: 'teal',
-    }
-    setAuditLogs((prev) => [newLog, ...prev])
   }
 
   // Admin Disposal Execution
@@ -586,18 +545,6 @@ export default function App() {
       )
     )
 
-    const dRec = disposalRecords.find((d) => d.id === recordId)
-    const newLog: AuditLog = {
-      id: `LOG-${Math.floor(100 + Math.random() * 900)}`,
-      timestamp: 'Just now',
-      staffId: currentUser?.staffId || 'BMS-STAFF-019',
-      staffName: staffName,
-      action: 'Disposal Executed',
-      targetId: dRec?.itemId || recordId,
-      details: `Item processed via ${method} according to campus hygiene and retention policy.`,
-      tone: 'red',
-    }
-    setAuditLogs((prev) => [newLog, ...prev])
   }
 
   // If unauthenticated, show Welcome / Login Screen (Pillar 1)
@@ -736,7 +683,8 @@ export default function App() {
                 <AdminOverview
                   claims={adminClaims}
                   items={items}
-                  auditLogs={auditLogs}
+                  user={currentUser}
+                  onNavigateToAudit={() => setAdminScreen("audit")}
                   onNavigateToQueue={() => setAdminScreen('queue')}
                   onNavigateToVault={() => setAdminScreen('vault')}
                   onNavigateToDisposal={() => setAdminScreen('disposal')}
@@ -779,9 +727,9 @@ export default function App() {
                 />
               )}
 
-              {adminScreen === 'audit' && <AuditLogs logs={auditLogs} />}
+              {adminScreen === 'audit' && <AuditLogs user={currentUser} />}
 
-              {adminScreen === 'analytics' && <RecoveryAnalytics items={items} />}
+              {adminScreen === 'analytics' && <RecoveryAnalytics user={currentUser} />}
             </main>
           </div>
         </div>

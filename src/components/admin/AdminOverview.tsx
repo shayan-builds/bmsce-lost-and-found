@@ -1,5 +1,6 @@
-import React from 'react'
-import { Claim, Item, AuditLog } from '../../types'
+import React, { useEffect, useState } from 'react'
+import type { Claim, Item, User } from '../../types'
+import { fetchAdminAuditLogs, type AuditLogEntry } from '../../lib/adminAuditAnalytics'
 import StatCard from '../common/StatCard'
 import StatusBadge from '../common/StatusBadge'
 import CategoryBadge from '../common/CategoryBadge'
@@ -11,16 +12,22 @@ import {
   Trash2,
   Clock,
   ArrowRight,
-  CheckCircle2,
   AlertTriangle,
   FileText,
   UserCheck,
 } from 'lucide-react'
 
+function auditMetadataText(metadata: Record<string, unknown>): string {
+  const previous = typeof metadata.previous_status === 'string' ? metadata.previous_status : metadata.from
+  const next = typeof metadata.new_status === 'string' ? metadata.new_status : metadata.to
+  if (typeof previous === 'string' && typeof next === 'string') return previous + ' -> ' + next
+  return typeof metadata.report_type === 'string' ? metadata.report_type : 'Record submitted'
+}
 export interface AdminOverviewProps {
   claims: Claim[]
   items: Item[]
-  auditLogs: AuditLog[]
+  user: User
+  onNavigateToAudit: () => void
   onNavigateToQueue: () => void
   onNavigateToVault: () => void
   onNavigateToDisposal: () => void
@@ -29,11 +36,27 @@ export interface AdminOverviewProps {
 export const AdminOverview: React.FC<AdminOverviewProps> = ({
   claims,
   items,
-  auditLogs,
+  user,
+  onNavigateToAudit,
   onNavigateToQueue,
   onNavigateToVault,
   onNavigateToDisposal,
 }) => {
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([])
+  const [auditLoading, setAuditLoading] = useState(true)
+  const [auditError, setAuditError] = useState(false)
+  useEffect(() => {
+    let active = true
+    fetchAdminAuditLogs(user).then((rows) => {
+      if (active) setAuditLogs(rows.slice(0, 5))
+    }).catch(() => {
+      if (active) setAuditError(true)
+    }).finally(() => {
+      if (active) setAuditLoading(false)
+    })
+    return () => { active = false }
+  }, [user])
+
   const pendingClaims = claims.filter((c) => c.status === 'Under Review' || c.status === 'Proof Requested')
   const vaultItems = items.filter((i) => i.status === 'In Vault')
   const urgentCatAClaims = claims.filter((c) => c.categoryCode === 'A' && c.status === 'Under Review')
@@ -67,7 +90,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
         <StatCard
           label="Pending Verification Queue"
           value={pendingClaims.length}
-          note="2 urgent Cat A/B items"
+          note={pendingClaims.length + " claims awaiting review"}
           icon={ClipboardList}
           tone="amber"
           onClick={onNavigateToQueue}
@@ -89,10 +112,10 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
           onClick={onNavigateToDisposal}
         />
         <StatCard
-          label="Reunited Success Rate"
-          value="94.2%"
-          note="Zero unresolved disputes"
-          icon={CheckCircle2}
+          label="Recovery tracking"
+          value="Pending"
+          note="Awaiting persisted collection events"
+          icon={Clock}
           tone="emerald"
         />
       </div>
@@ -151,25 +174,25 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
               <h3 className="text-base font-bold text-white tracking-tight">
                 Recent Security Audit Feed
               </h3>
-              <p className="text-xs text-zinc-400 mt-0.5">Staff actions and vault transactions</p>
+              <p className="text-xs text-zinc-400 mt-0.5">Persisted report and claim events</p>
             </div>
-            <FileText size={18} className="text-teal-400" />
+            <div className="flex items-center gap-2"><FileText size={18} className="text-teal-400" /><Button variant="ghost" size="sm" iconRight={ArrowRight} onClick={onNavigateToAudit}>View All</Button></div>
           </div>
 
           <div className="space-y-3 max-h-[360px] overflow-y-auto pr-1">
-            {auditLogs.slice(0, 5).map((log) => (
+            {auditLoading ? <p className="text-xs text-zinc-500">Loading audit history...</p> : auditError ? <p role="alert" className="text-xs text-rose-300">Audit history could not be loaded.</p> : auditLogs.length === 0 ? <p className="text-xs text-zinc-500">No recorded events yet.</p> : auditLogs.map((log) => (
               <div
                 key={log.id}
                 className="p-3 rounded-xl bg-zinc-950/60 border border-zinc-800/70 space-y-1 text-xs"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-zinc-200">{log.action}</span>
-                  <span className="font-mono text-[10px] text-zinc-500">{log.timestamp}</span>
+                  <span className="font-bold text-zinc-200">{log.eventType === "item.handed_over" ? "Item handed over" : log.eventType === "item.vault_checked_in" ? "Item checked into vault" : log.eventType.replace(/\./g, " ")}</span>
+                  <span className="font-mono text-[10px] text-zinc-500">{new Date(log.occurredAt).toLocaleString()}</span>
                 </div>
-                <p className="text-zinc-400 text-[11px] leading-relaxed">{log.details}</p>
+                <p className="text-zinc-400 text-[11px] leading-relaxed">{auditMetadataText(log.metadata)}</p>
                 <div className="flex items-center justify-between pt-1 border-t border-zinc-800/60 text-[10px] text-zinc-500 font-mono">
-                  <span>Target: {log.targetId}</span>
-                  <span>Staff: {log.staffId}</span>
+                  <span>Target: {log.entityType + " / " + log.entityId.slice(0, 8)}</span>
+                  <span>Staff: {log.actorId ? log.actorId.slice(0, 8) : "System"}</span>
                 </div>
               </div>
             ))}
