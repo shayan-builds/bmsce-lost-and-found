@@ -3,6 +3,7 @@ import { Item, ItemCategoryCode, User } from '../../types'
 import { CATEGORIES_CONFIG } from '../../data/mockData'
 import { CAMPUS_LOCATIONS, CAMPUS_LOCATION_BY_ID, getLocationLabel } from '../../data/locations'
 import type { CreateItemReportInput } from '../../lib/items'
+import { uploadItemImage, validateItemImageFile } from '../../lib/storage'
 import Button from '../common/Button'
 import CategoryBadge from '../common/CategoryBadge'
 import {
@@ -105,21 +106,24 @@ export const ReportWizard: React.FC<ReportWizardProps> = ({
   const setDateStr = (value: string) => updateDraft('dateStr', value)
   const setTimeWindow = (value: string) => updateDraft('timeWindow', value)
   const setFileName = (value: string) => updateDraft('fileName', value)
-  const [uploadProgress, setUploadProgress] = useState<number>(0)
+  const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null)
+  const [imageError, setImageError] = useState<string | null>(null)
+  const [uploadingImage, setUploadingImage] = useState(false)
+  const [uploadedImage, setUploadedImage] = useState<{ fileKey: string; path: string } | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [generatedReportId, setGeneratedReportId] = useState<string | null>(null)
   const submitClickedRef = useRef(false)
   const isSubmittingRef = useRef(false)
-  const uploadTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
     return () => {
-      if (uploadTimerRef.current !== null) {
-        window.clearInterval(uploadTimerRef.current)
+      if (imagePreviewUrl) {
+        URL.revokeObjectURL(imagePreviewUrl)
       }
     }
-  }, [])
+  }, [imagePreviewUrl])
 
   useEffect(() => {
     try {
@@ -141,27 +145,41 @@ export const ReportWizard: React.FC<ReportWizardProps> = ({
     { num: 6, title: 'Review & Submit' },
   ]
 
+  const clearSelectedFile = () => {
+    setSelectedFile(null)
+    setUploadedImage(null)
+    setImageError(null)
+    setFileName('')
+    setImagePreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev)
+      return null
+    })
+  }
+
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0]
-      setFileName(file.name)
-      setUploadProgress(20)
-      if (uploadTimerRef.current !== null) {
-        window.clearInterval(uploadTimerRef.current)
-      }
-      uploadTimerRef.current = window.setInterval(() => {
-        setUploadProgress((prev) => {
-          if (prev >= 100) {
-            if (uploadTimerRef.current !== null) {
-              window.clearInterval(uploadTimerRef.current)
-              uploadTimerRef.current = null
-            }
-            return 100
-          }
-          return prev + 30
-        })
-      }, 150)
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+
+    const validationError = validateItemImageFile(file)
+    if (validationError) {
+      clearSelectedFile()
+      setImageError(validationError)
+      return
     }
+
+    const fileKey = `${file.name}:${file.size}:${file.lastModified}`
+    if (uploadedImage && uploadedImage.fileKey !== fileKey) {
+      setUploadedImage(null)
+    }
+
+    setImageError(null)
+    setSelectedFile(file)
+    setFileName(file.name)
+    setImagePreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev)
+      return URL.createObjectURL(file)
+    })
   }
 
   const submitReport = async () => {
@@ -179,6 +197,22 @@ export const ReportWizard: React.FC<ReportWizardProps> = ({
     setSubmitError(null)
 
     try {
+      let imagePath: string | null = null
+      if (selectedFile) {
+        const fileKey = `${selectedFile.name}:${selectedFile.size}:${selectedFile.lastModified}`
+        if (uploadedImage && uploadedImage.fileKey === fileKey) {
+          imagePath = uploadedImage.path
+        } else {
+          setUploadingImage(true)
+          try {
+            imagePath = await uploadItemImage(selectedFile, user.id)
+            setUploadedImage({ fileKey, path: imagePath })
+          } finally {
+            setUploadingImage(false)
+          }
+        }
+      }
+
       const savedItem = await onComplete({
         reportType,
         categoryCode,
@@ -187,6 +221,7 @@ export const ReportWizard: React.FC<ReportWizardProps> = ({
         serialOrMark,
         locationId,
         floor: locationFloor ?? selectedLocation.floor,
+        imagePath,
       })
 
       setGeneratedReportId(savedItem.id)
@@ -599,28 +634,55 @@ export const ReportWizard: React.FC<ReportWizardProps> = ({
                     <Upload size={26} />
                   </div>
                   <span className="text-sm font-bold text-zinc-200">
-                    {fileName ? fileName : 'Drag & drop image / invoice PDF here, or browse files'}
+                    {selectedFile ? selectedFile.name : 'Select an item photo to upload'}
                   </span>
                   <span className="text-xs text-zinc-500 mt-1">
-                    Supports PNG, JPG, or PDF up to 10MB
+                    Supports PNG, JPG, or WebP up to 5MB
                   </span>
-                  <input type="file" className="hidden" onChange={handleFileUpload} />
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={handleFileUpload}
+                  />
                 </label>
 
-                {/* Progress Bar if uploading */}
-                {uploadProgress > 0 && (
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-xs text-zinc-400">
-                      <span>{fileName}</span>
-                      <span>{uploadProgress}%</span>
-                    </div>
-                    <div className="w-full h-1.5 rounded-full bg-zinc-950 overflow-hidden">
-                      <div
-                        className="h-full bg-teal-500 transition-all duration-200"
-                        style={{ width: `${uploadProgress}%` }}
-                      />
-                    </div>
+                {imageError && (
+                  <div
+                    role="alert"
+                    className="p-3 rounded-xl bg-rose-950/50 border border-rose-500/40 text-rose-200 text-xs flex items-start gap-2"
+                  >
+                    <AlertTriangle size={15} className="text-rose-400 shrink-0 mt-0.5" />
+                    <span>{imageError}</span>
                   </div>
+                )}
+
+                {selectedFile && imagePreviewUrl && (
+                  <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img
+                        src={imagePreviewUrl}
+                        alt="Selected item preview"
+                        className="w-12 h-12 rounded-lg object-cover border border-zinc-800 shrink-0"
+                      />
+                      <div className="min-w-0 text-xs">
+                        <strong className="text-zinc-200 block truncate">{selectedFile.name}</strong>
+                        <span className="text-zinc-500">
+                          {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB ·{' '}
+                          {uploadedImage ? 'Uploaded to Storage' : 'Ready to upload on submit'}
+                        </span>
+                      </div>
+                    </div>
+                    <Button type="button" variant="ghost" size="sm" onClick={clearSelectedFile}>
+                      Remove
+                    </Button>
+                  </div>
+                )}
+
+                {!selectedFile && fileName && (
+                  <p className="text-[11px] text-amber-300/90">
+                    Draft restored: please re-select &ldquo;{fileName}&rdquo; if you want to attach a photo.
+                  </p>
                 )}
               </div>
             )}
@@ -667,8 +729,14 @@ export const ReportWizard: React.FC<ReportWizardProps> = ({
                       <strong className="text-zinc-200">{user.email} (Verified)</strong>
                     </div>
                     <div>
-                      <span className="text-zinc-500 block">Evidence File:</span>
-                      <strong className="text-teal-400">{fileName || 'Standard Record'}</strong>
+                      <span className="text-zinc-500 block">Evidence Photo:</span>
+                      <strong className="text-teal-400">
+                        {selectedFile
+                          ? uploadingImage
+                            ? `Uploading ${selectedFile.name}…`
+                            : selectedFile.name
+                          : 'Standard Record (No photo)'}
+                      </strong>
                     </div>
                   </div>
 

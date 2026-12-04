@@ -282,24 +282,52 @@ export async function updateClaimDecision(
     throw new Error('Your signed-in account changed. Please refresh the page and try again.')
   }
 
+  if (decision === 'Approved') {
+    const { data, error } = await supabase.rpc('approve_claim', {
+      p_claim_id: claimId,
+    })
+
+    if (error) {
+      const isDuplicateApproval =
+        error.code === '23505' ||
+        error.message.includes('23505') ||
+        error.message.includes('claims_one_approved_per_item_idx')
+      if (isDuplicateApproval) {
+        throw new Error(
+          'Another claim has already been approved for this item. Only one approved claim is allowed per item.',
+        )
+      }
+      throw new Error(
+        `Could not approve this claim (${error.code ?? 'rpc_error'}): ${error.message}`,
+      )
+    }
+
+    const row = Array.isArray(data) ? data[0] : data
+    if (!row || typeof row.id !== 'string') {
+      throw new Error('Claim approval succeeded, but the updated claim record was not returned.')
+    }
+
+    return {
+      id: row.id,
+      status: mapClaimStatus(String(row.status ?? 'approved')),
+      rejectionReason: typeof row.rejection_reason === 'string' ? row.rejection_reason : undefined,
+    }
+  }
+
   const trimmedReason = reason?.trim() ?? ''
-  if (decision === 'Rejected' && !trimmedReason) {
+  if (!trimmedReason) {
     throw new Error('Enter a rejection reason before confirming the decision.')
   }
 
-  const payload = decision === 'Approved'
-    ? { status: 'approved', rejection_reason: null }
-    : { status: 'rejected', rejection_reason: trimmedReason }
-
   const { data, error } = await supabase
     .from('claims')
-    .update(payload)
+    .update({ status: 'rejected', rejection_reason: trimmedReason })
     .eq('id', claimId)
     .select('id, status, rejection_reason')
     .single()
 
   if (error) {
-    throw new Error(`Could not ${decision.toLowerCase()} this claim (${error.code ?? 'update_error'}): ${error.message}`)
+    throw new Error(`Could not reject this claim (${error.code ?? 'update_error'}): ${error.message}`)
   }
 
   return {

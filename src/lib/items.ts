@@ -1,6 +1,7 @@
 import type { Item, ItemCategoryCode, ItemStatus, ItemTone } from '../types'
 import { CAMPUS_LOCATIONS, CAMPUS_LOCATION_BY_ID, getLocationLabel } from '../data/locations'
 import { CATEGORIES_CONFIG } from '../data/mockData'
+import { resolveStorageImageUrl, resolveStorageImageUrls } from './storage'
 import { supabase } from './supabase'
 
 // Explicitly scoped to the 15 columns permitted for authenticated browsing.
@@ -174,7 +175,7 @@ export function resolveItemImage(imagePath: string | null): string | undefined {
   return undefined
 }
 
-export function mapItemRowToItem(row: ItemRow): Item {
+export function mapItemRowToItem(row: ItemRow, resolvedImageUrl?: string): Item {
   const categoryName = typeof row.category === 'string' ? row.category.trim() : ''
   const categoryCode = mapCategoryCode(row.category_code, categoryName)
   const status = mapItemStatus(typeof row.status === 'string' ? row.status : 'pending')
@@ -199,7 +200,7 @@ export function mapItemRowToItem(row: ItemRow): Item {
     timestamp: Number.isFinite(parsedTimestamp) ? parsedTimestamp : Date.now(),
     status,
     tone: mapItemTone(row.tone, status),
-    image: resolveItemImage(row.image_path),
+    image: resolvedImageUrl ?? resolveItemImage(row.image_path),
     description: typeof row.description === 'string' ? row.description : '',
     reportedBy: '',
     claimCount: 0,
@@ -219,6 +220,7 @@ export interface CreateItemReportInput {
   serialOrMark?: string
   locationId: string
   floor?: number
+  imagePath?: string | null
 }
 
 export interface ItemInsertPayload {
@@ -233,7 +235,7 @@ export interface ItemInsertPayload {
   reporter_id: string
   status: 'Lost' | 'Found'
   tone: ItemTone
-  image_path: null
+  image_path: string | null
   serial_number: string | null
   is_perishable: boolean
   disposal_deadline: string | null
@@ -249,7 +251,13 @@ export async function fetchBrowseableItems(): Promise<Item[]> {
     throw new Error(`Could not load campus items (${error.code ?? 'query_error'}): ${error.message}`)
   }
 
-  return (data ?? []).map((row) => mapItemRowToItem(row as unknown as ItemRow))
+  const rows = (data ?? []) as unknown as ItemRow[]
+  const resolvedImages = await resolveStorageImageUrls(rows.map((row) => row.image_path))
+
+  return rows.map((row) => {
+    const key = typeof row.image_path === 'string' ? row.image_path.trim() : ''
+    return mapItemRowToItem(row, key ? resolvedImages.get(key) : undefined)
+  })
 }
 
 export async function createItemReport(input: CreateItemReportInput): Promise<Item> {
@@ -286,6 +294,9 @@ export async function createItemReport(input: CreateItemReportInput): Promise<It
       ? input.serialOrMark.trim()
       : null
 
+  const cleanImagePath =
+    typeof input.imagePath === 'string' && input.imagePath.trim() ? input.imagePath.trim() : null
+
   const payload: ItemInsertPayload = {
     title: cleanTitle,
     category: catConfig.name,
@@ -298,7 +309,7 @@ export async function createItemReport(input: CreateItemReportInput): Promise<It
     reporter_id: authUser.id,
     status,
     tone: STATUS_TONE[status],
-    image_path: null,
+    image_path: cleanImagePath,
     serial_number: serialNumber,
     is_perishable: isPerishable,
     disposal_deadline: isPerishable
@@ -316,5 +327,7 @@ export async function createItemReport(input: CreateItemReportInput): Promise<It
     throw new Error(`Could not save your report (${error.code ?? 'insert_error'}): ${error.message}`)
   }
 
-  return mapItemRowToItem(data as unknown as ItemRow)
+  const savedRow = data as unknown as ItemRow
+  const resolvedImageUrl = await resolveStorageImageUrl(savedRow.image_path)
+  return mapItemRowToItem(savedRow, resolvedImageUrl)
 }
