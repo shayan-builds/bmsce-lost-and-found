@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { DisposalRecord } from '../../types'
+import type { DisposalMethod } from '../../lib/disposals'
 import StatusBadge from '../common/StatusBadge'
 import CategoryBadge from '../common/CategoryBadge'
 import Button from '../common/Button'
@@ -16,26 +17,41 @@ import {
 
 export interface DisposalScheduleProps {
   disposalRecords: DisposalRecord[]
-  onExecuteDisposal: (
-    recordId: string,
-    method: 'Safe Waste Disposal' | 'Donation' | 'Recycled',
-    staffName: string
-  ) => void
+  loading: boolean
+  error: string | null
+  onRetry: () => void
+  onExecuteDisposal: (itemId: string, method: DisposalMethod) => Promise<void>
 }
 
 export const DisposalSchedule: React.FC<DisposalScheduleProps> = ({
   disposalRecords,
+  loading,
+  error,
+  onRetry,
   onExecuteDisposal,
 }) => {
   const [activeRecord, setActiveRecord] = useState<DisposalRecord | null>(null)
-  const [selectedMethod, setSelectedMethod] = useState<'Safe Waste Disposal' | 'Donation' | 'Recycled'>(
+  const [selectedMethod, setSelectedMethod] = useState<DisposalMethod>(
     'Safe Waste Disposal'
   )
+  const [saving, setSaving] = useState(false)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const [successMessage, setSuccessMessage] = useState<string | null>(null)
 
-  const handleConfirmDisposal = () => {
-    if (activeRecord) {
-      onExecuteDisposal(activeRecord.id, selectedMethod, 'Capt. R. Suresh (Chief Security Officer)')
-      setActiveRecord(null)
+  const handleConfirmDisposal = async () => {
+    if (activeRecord && !saving) {
+      setSaving(true)
+      setActionError(null)
+      setSuccessMessage(null)
+      try {
+        await onExecuteDisposal(activeRecord.itemId, selectedMethod)
+        setSuccessMessage(`${activeRecord.itemTitle} was disposed successfully.`)
+        setActiveRecord(null)
+      } catch (error) {
+        setActionError(error instanceof Error ? error.message : 'Could not execute disposal. Retry the operation.')
+      } finally {
+        setSaving(false)
+      }
     }
   }
 
@@ -58,6 +74,9 @@ export const DisposalSchedule: React.FC<DisposalScheduleProps> = ({
           </p>
         </div>
       </div>
+
+      {successMessage && <p role="status" className="rounded-xl border border-emerald-500/40 bg-emerald-950/40 p-3 text-sm text-emerald-200">{successMessage}</p>}
+      {error && <div role="alert" className="rounded-xl border border-rose-500/40 bg-rose-950/40 p-3 text-sm text-rose-200"><p>{error}</p><Button variant="outline" size="sm" onClick={onRetry} className="mt-3">Retry loading</Button></div>}
 
       {/* Alert Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -115,7 +134,13 @@ export const DisposalSchedule: React.FC<DisposalScheduleProps> = ({
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800/80">
-              {disposalRecords.map((record) => (
+              {loading ? (
+                <tr><td colSpan={6} className="py-10 text-center text-zinc-400" role="status">Loading disposal schedule...</td></tr>
+              ) : error ? (
+                <tr><td colSpan={6} className="py-10 text-center text-zinc-500">The schedule could not be loaded.</td></tr>
+              ) : disposalRecords.length === 0 ? (
+                <tr><td colSpan={6} className="py-10 text-center text-zinc-500">No items are currently scheduled for disposal.</td></tr>
+              ) : disposalRecords.map((record) => (
                 <tr key={record.id} className="hover:bg-zinc-850/60 transition-colors">
                   <td className="py-3.5 px-4">
                     <div>
@@ -174,6 +199,7 @@ export const DisposalSchedule: React.FC<DisposalScheduleProps> = ({
                               ? 'Safe Waste Disposal'
                               : 'Donation'
                           )
+                          setActionError(null)
                         }}
                       >
                         Execute Disposal
@@ -254,11 +280,12 @@ export const DisposalSchedule: React.FC<DisposalScheduleProps> = ({
             </div>
 
             <div className="pt-3 border-t border-zinc-800 flex items-center justify-between">
-              <Button variant="ghost" onClick={() => setActiveRecord(null)}>
+              {actionError && <p role="alert" className="text-rose-300">{actionError}</p>}
+              <Button variant="ghost" disabled={saving} onClick={() => setActiveRecord(null)}>
                 Cancel
               </Button>
-              <Button variant="danger" onClick={handleConfirmDisposal}>
-                Confirm &amp; Log Disposal
+              <Button variant="danger" disabled={saving} onClick={() => void handleConfirmDisposal()}>
+                {saving ? 'Saving disposal...' : 'Confirm &amp; Log Disposal'}
               </Button>
             </div>
           </div>

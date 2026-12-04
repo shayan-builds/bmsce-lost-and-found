@@ -9,6 +9,7 @@ const eventLabels: Record<AuditEventType, string> = {
   'item.report_rejected': 'Report rejected',
   'item.vault_checked_in': 'Item checked into vault',
   'item.handed_over': 'Item handed over',
+  'item.disposed': 'Item disposed',
   'claim.submitted': 'Claim submitted',
   'claim.approved': 'Claim approved',
   'claim.rejected': 'Claim rejected',
@@ -21,12 +22,14 @@ function statusDescription(metadata: Record<string, unknown>): string {
   const next = typeof metadata.new_status === 'string' ? metadata.new_status : metadata.to
   if (typeof previous === 'string' && typeof next === 'string') {
     const claim = typeof metadata.claim_id === 'string' ? ' (claim ' + metadata.claim_id.slice(0, 8) + ')' : ''
-    return previous + ' -> ' + next + claim
+    const disposal = typeof metadata.disposal_record_id === 'string' ? ' (disposal ' + metadata.disposal_record_id.slice(0, 8) + ')' : ''
+    const method = typeof metadata.disposal_method === 'string' ? ' · ' + metadata.disposal_method : ''
+    return previous + ' -> ' + next + claim + disposal + method
   }
   return typeof metadata.report_type === 'string' ? metadata.report_type : '-'
 }
 
-export default function AuditLogs({ user }: { user: User }) {
+export default function AuditLogs({ user, refreshToken = 0 }: { user: User; refreshToken?: number }) {
   const [logs, setLogs] = useState<AuditLogEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -51,7 +54,7 @@ export default function AuditLogs({ user }: { user: User }) {
       if (active) setLoading(false)
     })
     return () => { active = false }
-  }, [user, eventFilter, from, to, retry])
+  }, [user, eventFilter, from, to, retry, refreshToken])
 
   return (
     <section className="p-6 sm:p-8 space-y-6 text-left">
