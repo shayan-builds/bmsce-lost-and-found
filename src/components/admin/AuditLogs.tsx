@@ -1,145 +1,98 @@
-import React, { useState } from 'react'
-import { AuditLog } from '../../types'
+import React, { useEffect, useState } from 'react'
+import type { User } from '../../types'
+import { fetchAdminAuditLogs, type AuditEventType, type AuditLogEntry } from '../../lib/adminAuditAnalytics'
 import Button from '../common/Button'
-import { FileText, Search, Filter, ShieldCheck, Download, Printer } from 'lucide-react'
 
-export interface AuditLogsProps {
-  logs: AuditLog[]
+const eventLabels: Record<AuditEventType, string> = {
+  'item.report_submitted': 'Report submitted',
+  'item.report_approved': 'Report approved',
+  'item.report_rejected': 'Report rejected',
+  'item.handed_over': 'Item handed over',
+  'claim.submitted': 'Claim submitted',
+  'claim.approved': 'Claim approved',
+  'claim.rejected': 'Claim rejected',
 }
 
-export const AuditLogs: React.FC<AuditLogsProps> = ({ logs }) => {
-  const [searchQuery, setSearchQuery] = useState('')
-  const [filterAction, setFilterAction] = useState('All')
+function statusDescription(metadata: Record<string, unknown>): string {
+  const previous = typeof metadata.previous_status === 'string'
+    ? metadata.previous_status
+    : metadata.from
+  const next = typeof metadata.new_status === 'string' ? metadata.new_status : metadata.to
+  if (typeof previous === 'string' && typeof next === 'string') {
+    const claim = typeof metadata.claim_id === 'string' ? ' (claim ' + metadata.claim_id.slice(0, 8) + ')' : ''
+    return previous + ' -> ' + next + claim
+  }
+  return typeof metadata.report_type === 'string' ? metadata.report_type : '-'
+}
 
-  const filteredLogs = logs.filter((log) => {
-    const q = searchQuery.toLowerCase().trim()
-    const matchesSearch =
-      !q ||
-      log.action.toLowerCase().includes(q) ||
-      log.details.toLowerCase().includes(q) ||
-      log.staffId.toLowerCase().includes(q) ||
-      log.targetId.toLowerCase().includes(q)
+export default function AuditLogs({ user }: { user: User }) {
+  const [logs, setLogs] = useState<AuditLogEntry[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [eventFilter, setEventFilter] = useState('all')
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const [retry, setRetry] = useState(0)
 
-    const matchesAction =
-      filterAction === 'All' || log.action.toLowerCase().includes(filterAction.toLowerCase())
-
-    return matchesSearch && matchesAction
-  })
+  useEffect(() => {
+    let active = true
+    setLoading(true)
+    setError(null)
+    fetchAdminAuditLogs(user, {
+      eventType: eventFilter === 'all' ? undefined : eventFilter as AuditEventType,
+      from,
+      to,
+    }).then((rows) => {
+      if (active) setLogs(rows)
+    }).catch((cause: unknown) => {
+      if (active) setError(cause instanceof Error ? cause.message : 'Could not load audit history.')
+    }).finally(() => {
+      if (active) setLoading(false)
+    })
+    return () => { active = false }
+  }, [user, eventFilter, from, to, retry])
 
   return (
-    <div className="p-6 sm:p-8 space-y-6 text-left">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-zinc-800">
-        <div>
-          <span className="text-[11px] font-bold tracking-widest text-teal-400 uppercase">
-            Accountability &amp; Institutional Compliance
-          </span>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight mt-0.5">
-            Staff Audit Logs &amp; Chain of Custody
-          </h2>
-          <p className="text-xs text-zinc-400 mt-1">
-            Immutable system event log recording all verification approvals, bin assignments, and handovers.
-          </p>
-        </div>
+    <section className="p-6 sm:p-8 space-y-6 text-left">
+      <header className="pb-4 border-b border-zinc-800">
+        <span className="text-[11px] font-bold tracking-widest text-teal-400 uppercase">Admin activity history</span>
+        <h2 className="text-xl sm:text-2xl font-extrabold text-white mt-1">Audit Logs</h2>
+        <p className="text-xs text-zinc-400 mt-1">Database recorded report, claim, and persisted handover events. Personal claim details are not included.</p>
+      </header>
 
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            icon={Printer}
-            onClick={() => window.print()}
-          >
-            Export Log
-          </Button>
-        </div>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 p-3 bg-zinc-900/80 border border-zinc-800 rounded-2xl">
-        <div className="sm:col-span-8 relative flex items-center">
-          <Search size={16} className="absolute left-3.5 text-zinc-500 pointer-events-none" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search audit trail by staff ID, action, or target reference..."
-            className="w-full pl-10 pr-4 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-200 placeholder-zinc-500 text-xs sm:text-sm focus:outline-none focus:border-teal-500"
-          />
-        </div>
-
-        <div className="sm:col-span-4">
-          <select
-            value={filterAction}
-            onChange={(e) => setFilterAction(e.target.value)}
-            className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-200 text-xs sm:text-sm focus:outline-none focus:border-teal-500"
-          >
-            <option value="All">All Audit Actions</option>
-            <option value="Claim Approved">Claim Approved</option>
-            <option value="Vault Check-in">Vault Check-in</option>
-            <option value="Proof Requested">Proof Requested</option>
-            <option value="Handover Completed">Handover Completed</option>
-            <option value="Perishable">Perishable Protocol</option>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-zinc-900 border border-zinc-800 rounded-2xl">
+        <label className="text-xs text-zinc-400">Event
+          <select value={eventFilter} onChange={(e) => setEventFilter(e.target.value)} className="mt-1 w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-200">
+            <option value="all">All events</option>
+            {Object.entries(eventLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
-        </div>
+        </label>
+        <label className="text-xs text-zinc-400">From
+          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="mt-1 w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-200" />
+        </label>
+        <label className="text-xs text-zinc-400">To
+          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="mt-1 w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-200" />
+        </label>
       </div>
 
-      {/* Audit Log Table */}
-      <div className="bg-zinc-900/80 border border-zinc-800 rounded-2xl overflow-hidden shadow-xl">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-zinc-300">
-            <thead className="bg-zinc-950 text-zinc-400 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-800">
-              <tr>
-                <th className="py-3.5 px-4">Event ID &amp; Timestamp</th>
-                <th className="py-3.5 px-4">Authorized Officer</th>
-                <th className="py-3.5 px-4">Action Event</th>
-                <th className="py-3.5 px-4">Target Ref</th>
-                <th className="py-3.5 px-4">Custody Details</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-800/80">
-              {filteredLogs.map((log) => (
-                <tr key={log.id} className="hover:bg-zinc-850/60 transition-colors">
-                  <td className="py-3.5 px-4 font-mono text-[11px]">
-                    <span className="font-bold text-teal-400 block">{log.id}</span>
-                    <span className="text-zinc-500 text-[10px]">{log.timestamp}</span>
-                  </td>
-
-                  <td className="py-3.5 px-4">
-                    <div>
-                      <strong className="text-zinc-200 block text-xs">{log.staffName}</strong>
-                      <span className="font-mono text-[10px] text-zinc-500">{log.staffId}</span>
-                    </div>
-                  </td>
-
-                  <td className="py-3.5 px-4">
-                    <span
-                      className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                        log.action.includes('Approved') || log.action.includes('Completed')
-                          ? 'bg-emerald-950 text-emerald-300 border-emerald-500/40'
-                          : log.action.includes('Vault')
-                          ? 'bg-blue-950 text-blue-300 border-blue-500/40'
-                          : 'bg-amber-950 text-amber-300 border-amber-500/40'
-                      }`}
-                    >
-                      {log.action}
-                    </span>
-                  </td>
-
-                  <td className="py-3.5 px-4 font-mono font-bold text-zinc-300 text-xs">
-                    {log.targetId}
-                  </td>
-
-                  <td className="py-3.5 px-4 text-zinc-400 max-w-md">
-                    {log.details}
-                  </td>
-                </tr>
-              ))}
+      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+        {loading ? <p role="status" className="p-10 text-center text-zinc-400">Loading audit history...</p>
+          : error ? <div className="p-10 text-center"><p role="alert" className="text-rose-300 mb-3">{error}</p><Button variant="outline" size="sm" onClick={() => setRetry((value) => value + 1)}>Retry</Button></div>
+          : <div className="overflow-x-auto"><table className="w-full text-left text-xs text-zinc-300">
+            <thead className="bg-zinc-950 text-zinc-400 uppercase text-[10px]"><tr><th className="p-3">Timestamp</th><th className="p-3">Event</th><th className="p-3">Actor ID</th><th className="p-3">Record</th><th className="p-3">Status and claim reference</th></tr></thead>
+            <tbody className="divide-y divide-zinc-800">
+              {logs.map((log) => <tr key={log.id}>
+                <td className="p-3 whitespace-nowrap">{new Date(log.occurredAt).toLocaleString()}</td>
+                <td className="p-3">{eventLabels[log.eventType]}</td>
+                <td className="p-3 font-mono">{log.actorId ? log.actorId.slice(0, 8) : 'System'}</td>
+                <td className="p-3 font-mono">{log.entityType} / {log.entityId.slice(0, 8)}</td>
+                <td className="p-3">{statusDescription(log.metadata)}</td>
+              </tr>)}
+              {logs.length === 0 && <tr><td colSpan={5} className="p-10 text-center text-zinc-500">No events match these filters.</td></tr>}
             </tbody>
-          </table>
-        </div>
+          </table></div>}
       </div>
-    </div>
+      <p className="text-[11px] text-zinc-500">Showing up to 500 matching events. Audit history is read-only.</p>
+    </section>
   )
 }
-
-export default AuditLogs
