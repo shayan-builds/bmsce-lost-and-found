@@ -102,7 +102,7 @@ BEGIN
   IF TG_OP = 'UPDATE' AND NEW.status IS DISTINCT FROM OLD.status THEN
     old_status := lower(coalesce(OLD.status,''));
     new_status := lower(coalesce(NEW.status,''));
-    IF old_status IN ('submitted','pending','under review') AND new_status IN ('approved','rejected') THEN
+    IF old_status = 'pending' AND new_status IN ('approved','rejected') THEN
       event_name := 'claim.' || new_status;
       INSERT INTO public.audit_logs (event_type,entity_type,entity_id,actor_id,metadata)
       VALUES (event_name,'claim',NEW.id::text,auth.uid(),
