@@ -9,9 +9,6 @@ import {
   StudentScreen,
   AdminScreen,
 } from './types'
-import {
-  INITIAL_DISPOSAL_RECORDS,
-} from './data/mockData'
 import { createItemReport, fetchBrowseableItems, type CreateItemReportInput } from './lib/items'
 import {
   createClaim,
@@ -27,6 +24,7 @@ import {
   type ItemReportStatus,
 } from './lib/itemReports'
 import { assignItemToVault, fetchApprovedClaimForVaultItem, fetchVaultData, releaseVaultItem } from './lib/vault'
+import { executeDisposal, fetchDisposalSchedule, type DisposalMethod } from './lib/disposals'
 
 // Auth Components
 const LoginScreen = lazy(() => import('./components/auth/LoginScreen'))
@@ -129,7 +127,10 @@ export default function App() {
   const [vaultRecords, setVaultRecords] = useState<VaultRecord[]>([])
   const [vaultLoading, setVaultLoading] = useState(false)
   const [vaultError, setVaultError] = useState<string | null>(null)
-  const [disposalRecords, setDisposalRecords] = useState<DisposalRecord[]>(INITIAL_DISPOSAL_RECORDS)
+  const [disposalRecords, setDisposalRecords] = useState<DisposalRecord[]>([])
+  const [disposalLoading, setDisposalLoading] = useState(false)
+  const [disposalError, setDisposalError] = useState<string | null>(null)
+  const [auditRefreshToken, setAuditRefreshToken] = useState(0)
 
   // Global Modals State
   const [detailItem, setDetailItem] = useState<Item | null>(null)
@@ -279,6 +280,26 @@ export default function App() {
     }
   }, [currentUser?.role])
 
+  const loadDisposalSchedule = useCallback(async () => {
+    if (currentUser?.role !== 'admin') {
+      setDisposalRecords([])
+      setDisposalError(null)
+      setDisposalLoading(false)
+      return
+    }
+    setDisposalLoading(true)
+    setDisposalError(null)
+    try {
+      const records = await fetchDisposalSchedule(currentUser)
+      setDisposalRecords(records)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unable to load disposal schedule.'
+      setDisposalError(message)
+    } finally {
+      setDisposalLoading(false)
+    }
+  }, [currentUser])
+
   useEffect(() => {
     if (!currentUser?.id) {
       itemsRequestIdRef.current += 1
@@ -293,8 +314,9 @@ export default function App() {
     void loadItems()
     if (currentUser.role === 'admin') {
       void loadVaultData()
+      void loadDisposalSchedule()
     }
-  }, [currentUser?.id, currentUser?.role, loadItems, loadVaultData])
+  }, [currentUser?.id, currentUser?.role, loadItems, loadVaultData, loadDisposalSchedule])
 
   const loadStudentClaims = useCallback(async () => {
     if (!currentUser) return
@@ -444,22 +466,6 @@ export default function App() {
       }
     }
 
-    // If perishable category, add to disposal schedule
-    if (newItem.isPerishable) {
-      const newDisposal: DisposalRecord = {
-        id: `DSP-0${disposalRecords.length + 1}`,
-        itemId: newItem.id,
-        itemTitle: newItem.title,
-        categoryCode: newItem.categoryCode,
-        reportedDate: newItem.date,
-        disposalDeadline: newItem.disposalDeadline || 'Within 24 Hours',
-        status: 'Active',
-        categoryType: 'Perishable (24h)',
-        disposalMethod: 'Safe Waste Disposal',
-      }
-      setDisposalRecords((prev) => [newDisposal, ...prev])
-    }
-
     return newItem
   }
 
@@ -567,25 +573,14 @@ export default function App() {
   }
 
   // Admin Disposal Execution
-  const handleExecuteDisposal = (
-    recordId: string,
-    method: 'Safe Waste Disposal' | 'Donation' | 'Recycled',
-    staffName: string
-  ) => {
-    setDisposalRecords((prev) =>
-      prev.map((d) =>
-        d.id === recordId
-          ? {
-              ...d,
-              status: 'Disposed',
-              disposalMethod: method,
-              executedBy: staffName,
-              executedDate: 'Just now',
-            }
-          : d
-      )
-    )
-
+  const handleExecuteDisposal = async (itemId: string, method: DisposalMethod) => {
+    if (!currentUser || currentUser.role !== 'admin') {
+      throw new Error('Admin access is required to execute disposal.')
+    }
+    const result = await executeDisposal(currentUser, itemId, method)
+    await Promise.all([loadDisposalSchedule(), loadVaultData(), loadItems()])
+    setAuditRefreshToken((value) => value + 1)
+    return result
   }
 
   // If unauthenticated, show Welcome / Login Screen (Pillar 1)
@@ -768,11 +763,14 @@ export default function App() {
               {adminScreen === 'disposal' && (
                 <DisposalSchedule
                   disposalRecords={disposalRecords}
+                  loading={disposalLoading}
+                  error={disposalError}
+                  onRetry={() => void loadDisposalSchedule()}
                   onExecuteDisposal={handleExecuteDisposal}
                 />
               )}
 
-              {adminScreen === 'audit' && <AuditLogs user={currentUser} />}
+              {adminScreen === 'audit' && <AuditLogs user={currentUser} refreshToken={auditRefreshToken} />}
 
               {adminScreen === 'analytics' && <RecoveryAnalytics user={currentUser} />}
             </main>

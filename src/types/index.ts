@@ -113,8 +113,11 @@ export interface VaultRecord {
 }
 
 export interface DisposalRecord {
+  /** Stable item key for both active schedule rows and completed executions. */
   id: string
   itemId: string
+  /** UUID of the persisted execution row; absent until disposal is completed. */
+  executionRecordId?: string
   itemTitle: string
   categoryCode: ItemCategoryCode
   reportedDate: string

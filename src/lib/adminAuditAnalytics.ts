@@ -7,6 +7,7 @@ export type AuditEventType =
   | 'item.report_rejected'
   | 'item.vault_checked_in'
   | 'item.handed_over'
+  | 'item.disposed'
   | 'claim.submitted'
   | 'claim.approved'
   | 'claim.rejected'
