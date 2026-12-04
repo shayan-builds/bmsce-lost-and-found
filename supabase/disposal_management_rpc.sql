@@ -170,7 +170,6 @@ BEGIN
     NULL::timestamptz
   FROM public.items AS i
   WHERE i.status = 'In Vault'
-    AND (i.is_perishable OR i.disposal_deadline IS NOT NULL)
 
   UNION ALL
 
