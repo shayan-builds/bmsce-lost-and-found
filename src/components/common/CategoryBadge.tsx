@@ -11,6 +11,14 @@ export interface CategoryBadgeProps {
   className?: string
 }
 
+const categoryTones: Record<ItemCategoryCode, { bg: string; text: string; border: string; iconColor: string }> = {
+  A: { bg: 'bg-warning/12', text: 'text-warning', border: 'border-warning/30', iconColor: 'text-warning' },
+  B: { bg: 'bg-[var(--color-surface-2)]', text: 'text-[var(--color-neutral)]', border: 'border-[var(--color-line)]', iconColor: 'text-[var(--color-neutral)]' },
+  C: { bg: 'bg-[var(--color-surface-2)]', text: 'text-[var(--color-neutral)]', border: 'border-[var(--color-line)]', iconColor: 'text-[var(--color-neutral)]' },
+  D: { bg: 'bg-[var(--color-surface-2)]', text: 'text-[var(--color-neutral)]', border: 'border-[var(--color-line)]', iconColor: 'text-[var(--color-neutral)]' },
+  E: { bg: 'bg-warning/12', text: 'text-warning', border: 'border-warning/30', iconColor: 'text-warning' },
+}
+
 export const CategoryBadge: React.FC<CategoryBadgeProps> = ({
   categoryCode,
   size = 'md',
@@ -19,13 +27,14 @@ export const CategoryBadge: React.FC<CategoryBadgeProps> = ({
   className = '',
 }) => {
   const config = CATEGORIES_CONFIG[categoryCode] || CATEGORIES_CONFIG.C
+  const tone = categoryTones[categoryCode] ?? categoryTones.C
 
   const icons: Record<ItemCategoryCode, React.ReactNode> = {
-    A: <ShieldAlert size={size === 'sm' ? 12 : 14} className="text-rose-400 shrink-0" />,
-    B: <Laptop size={size === 'sm' ? 12 : 14} className="text-indigo-400 shrink-0" />,
-    C: <Shirt size={size === 'sm' ? 12 : 14} className="text-teal-400 shrink-0" />,
-    D: <Book size={size === 'sm' ? 12 : 14} className="text-amber-400 shrink-0" />,
-    E: <Apple size={size === 'sm' ? 12 : 14} className="text-purple-400 shrink-0" />,
+    A: <ShieldAlert size={size === 'sm' ? 12 : 14} className={`${tone.iconColor} shrink-0`} />,
+    B: <Laptop size={size === 'sm' ? 12 : 14} className={`${tone.iconColor} shrink-0`} />,
+    C: <Shirt size={size === 'sm' ? 12 : 14} className={`${tone.iconColor} shrink-0`} />,
+    D: <Book size={size === 'sm' ? 12 : 14} className={`${tone.iconColor} shrink-0`} />,
+    E: <Apple size={size === 'sm' ? 12 : 14} className={`${tone.iconColor} shrink-0`} />,
   }
 
   const sizeClasses = {
@@ -36,12 +45,12 @@ export const CategoryBadge: React.FC<CategoryBadgeProps> = ({
   return (
     <span
       title={`${config.name} (${config.description})`}
-      className={`inline-flex items-center font-medium border ${config.badgeColor} ${sizeClasses[size]} ${className}`}
+      className={`inline-flex items-center font-medium border ${tone.bg} ${tone.text} ${tone.border} ${sizeClasses[size]} ${className}`}
     >
       {showIcon && icons[categoryCode]}
       <span className="font-bold tracking-wider">Cat {categoryCode}</span>
       {showLabel && (
-        <span className="text-zinc-400 border-l border-zinc-700/60 pl-1.5 ml-0.5 truncate max-w-[120px]">
+        <span className="text-[var(--color-muted)] border-l border-[var(--color-line)] pl-1.5 ml-0.5 truncate max-w-[120px]">
           {config.name.split(' ')[0]}
         </span>
       )}

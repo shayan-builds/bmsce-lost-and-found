@@ -52,7 +52,7 @@ export const Modal: React.FC<ModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/80 backdrop-blur-md transition-opacity animate-in fade-in duration-200"
+        className="fixed inset-0 bg-black/60 transition-opacity animate-in fade-in duration-200"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -61,25 +61,25 @@ export const Modal: React.FC<ModalProps> = ({
       <div
         role="dialog"
         aria-modal="true"
-        className={`relative w-full ${maxWidthClasses[maxWidth]} bg-zinc-950 border border-zinc-800 rounded-2xl shadow-2xl shadow-black/90 z-10 overflow-hidden my-8 animate-in zoom-in-95 duration-200 text-zinc-100`}
+        className={`relative w-full ${maxWidthClasses[maxWidth]} bg-[var(--color-surface)] border border-[var(--color-line)] rounded-[var(--radius-card)] shadow-[var(--shadow-overlay)] z-10 overflow-hidden my-8 animate-in fade-in zoom-in-95 duration-200 text-[var(--color-heading)]`}
       >
         {(title || showClose) && (
-          <div className="flex items-start justify-between p-5 sm:p-6 border-b border-zinc-900 bg-zinc-900/40">
+          <div className="flex items-start justify-between p-5 sm:p-6 border-b border-[var(--color-line)] bg-[var(--color-surface)]/60">
             <div>
               {title && (
-                <h3 className="text-lg sm:text-xl font-bold text-white tracking-tight">
+                <h3 className="text-lg sm:text-xl font-bold text-[var(--color-heading)] tracking-tight">
                   {title}
                 </h3>
               )}
               {subtitle && (
-                <p className="text-xs sm:text-sm text-zinc-400 mt-1">{subtitle}</p>
+                <p className="text-xs sm:text-sm text-[var(--color-body)] mt-1">{subtitle}</p>
               )}
             </div>
             {showClose && (
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+                className="p-1.5 rounded-lg text-[var(--color-body)] hover:text-[var(--color-heading)] hover:bg-[var(--color-surface-2)] transition-colors"
                 aria-label="Close modal"
               >
                 <X size={18} />

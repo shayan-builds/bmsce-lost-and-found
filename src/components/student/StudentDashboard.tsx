@@ -234,7 +234,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               {Array.from({ length: 6 }, (_, index) => (
                 <div
                   key={index}
-                  className="flex h-[340px] flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--color-surface-2)] animate-pulse"
+                  className="flex h-[340px] flex-col overflow-hidden rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--color-surface-2)] animate-pulse"
                 >
                   <div className="h-44 w-full bg-[var(--color-surface-2)]/90" />
                   <div className="flex flex-1 flex-col justify-between p-5">
@@ -243,7 +243,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       <div className="h-3 w-full rounded bg-zinc-800/70" />
                       <div className="h-3 w-2/3 rounded bg-zinc-800/70" />
                     </div>
-                    <div className="space-y-2 border-t border-[var(--border)] pt-3">
+                    <div className="space-y-2 border-t border-[var(--line)] pt-3">
                       <div className="h-3 w-1/2 rounded bg-zinc-800/70" />
                       <div className="h-8 w-full rounded-xl bg-zinc-800" />
                     </div>
@@ -253,7 +253,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             </div>
           </div>
         ) : error ? (
-          <div role="alert" className="space-y-3 rounded-[var(--radius-lg)] border border-rose-500/30 bg-rose-950/25 p-8 py-14 text-center">
+          <div role="alert" className="space-y-3 rounded-[var(--radius-card)] border border-rose-500/30 bg-rose-950/25 p-8 py-14 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-rose-950/80 text-rose-400 border border-rose-500/30">
               <AlertTriangle size={22} />
             </div>
@@ -264,7 +264,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 <button
                   type="button"
                   onClick={onRetry}
-                  className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--color-surface-2)] px-4 text-xs font-semibold text-[var(--color-text-primary)] transition-colors hover:border-white/20 hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--color-surface-2)] px-4 text-xs font-semibold text-[var(--color-heading)] transition-colors hover:border-white/20 hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   <RefreshCw size={14} />
                   Retry
@@ -273,7 +273,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             )}
           </div>
         ) : items.length === 0 ? (
-          <div className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--color-surface-2)]/40 p-8 py-16 text-center">
+          <div className="space-y-3 rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--color-surface-2)]/40 p-8 py-16 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-zinc-800 text-zinc-400">
               <Inbox size={22} />
             </div>
@@ -285,21 +285,21 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigateToReport(selectedLocation || undefined, selectedFloor ?? selectedLocationInfo?.floor)}
-                className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-[var(--radius-md)] bg-teal-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-teal-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-[var(--radius-control)] bg-teal-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-teal-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 Report a lost or found item
               </button>
             </div>
           </div>
-        ) : filteredItems.length === 0 ? <div className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--color-surface-2)]/40 p-8 py-16 text-center">
+        ) : filteredItems.length === 0 ? <div className="space-y-3 rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--color-surface-2)]/40 p-8 py-16 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-zinc-800 text-zinc-500"><Search size={22} /></div>
           <h3 className="text-base font-bold text-white">No items match these filters</h3>
-          <div className="flex flex-wrap justify-center gap-3"><button type="button" onClick={clearFilters} className="inline-flex min-h-10 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--color-surface-2)] px-4 text-xs font-semibold text-[var(--color-text-primary)] transition-colors hover:border-white/20 hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Clear filters</button><button type="button" onClick={() => onNavigateToReport(selectedLocation || undefined, selectedFloor ?? selectedLocationInfo?.floor)} className="inline-flex min-h-10 items-center justify-center rounded-[var(--radius-md)] bg-teal-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-teal-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Report a lost item here</button></div>
+          <div className="flex flex-wrap justify-center gap-3"><button type="button" onClick={clearFilters} className="inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--color-surface-2)] px-4 text-xs font-semibold text-[var(--color-heading)] transition-colors hover:border-white/20 hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Clear filters</button><button type="button" onClick={() => onNavigateToReport(selectedLocation || undefined, selectedFloor ?? selectedLocationInfo?.floor)} className="inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] bg-teal-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-teal-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Report a lost item here</button></div>
         </div> : <>
           <motion.div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-80px' }}>
             <AnimatePresence mode="popLayout" initial={false}>{filteredItems.slice(0, visibleCount).map((item) => <motion.div key={item.id} layout={!reduceMotion} initial={reduceMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: 8 }} transition={{ duration: reduceMotion ? 0 : 0.35, ease: [0.22, 1, 0.36, 1] }}><ItemCard item={item} onViewDetails={onOpenItem} /></motion.div>)}</AnimatePresence>
           </motion.div>
-          {filteredItems.length > visibleCount && <div className="flex justify-center"><button type="button" onClick={() => setVisibleCount((count) => count + 12)} className="inline-flex min-h-10 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--color-surface-2)] px-5 text-sm font-semibold text-[var(--color-text-primary)] transition-colors hover:border-white/20 hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Load more</button></div>}
+          {filteredItems.length > visibleCount && <div className="flex justify-center"><button type="button" onClick={() => setVisibleCount((count) => count + 12)} className="inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--color-surface-2)] px-5 text-sm font-semibold text-[var(--color-heading)] transition-colors hover:border-white/20 hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Load more</button></div>}
         </>}
       </div>
     </div>

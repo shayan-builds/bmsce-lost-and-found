@@ -3,66 +3,37 @@
 
 @theme {
   --font-sans: 'Manrope', Inter, ui-sans-serif, system-ui, sans-serif;
-  --color-page: #090c1c;
-  --color-surface: #0f1329;
-  --color-surface-2: #131833;
-  --color-heading: #ffffff;
-  --color-body: #a7adc7;
-  --color-muted: #6f7594;
-  --color-line: rgb(255 255 255 / 0.08);
-  --color-success: #14d9b5;
-  --color-danger: #f0546b;
-  --color-warning: #f5b342;
-  --color-primary-from: #2f6bff;
-  --color-primary-to: #7b4dff;
-  --color-accent: #7b4dff;
+  --font-display: 'Fraunces', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-page: #0A1121;
+  --color-surface: #0F1830;
+  --color-surface-2: #152040;
+  --color-heading: #EEF2FA;
+  --color-body: #AEB8CE;
+  --color-muted: #8B96B3;
+  --color-line: rgba(148, 163, 184, 0.14);
+  --color-line-strong: rgba(148, 163, 184, 0.28);
+  --color-accent: #14D9B5;
+  --color-accent-ink: #05231E;
+  --color-info: #9AA7FA;
+  --color-neutral: #9DA9BF;
+  --color-warning: #F5B342;
+  --color-danger: #F4768A;
+  --color-primary-from: #14D9B5;
+  --color-primary-to: #14D9B5;
+
+  --radius-chip: 8px;
+  --radius-control: 12px;
   --radius-card: 16px;
 
-  /* Stage 1 design tokens */
-  --color-surface-raised: #131833;
-  --color-border-strong: rgb(255 255 255 / 0.16);
-  --color-accent-soft: rgb(20 217 181 / 0.12);
-  --color-accent-ring: rgb(20 217 181 / 0.5);
-  --color-text-primary: #ffffff;
-  --color-text-secondary: #a7adc7;
-  --color-text-muted: #777e9d;
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.20);
+  --shadow-raised: 0 6px 18px rgba(0, 0, 0, 0.24);
+  --shadow-overlay: 0 10px 30px rgba(0, 0, 0, 0.28);
 
-  /* Status colors (semantic only) */
-  --color-status-lost: #f0546b;
-  --color-status-lost-soft: rgb(240 84 107 / 0.12);
-  --color-status-found: #14d9b5;
-  --color-status-found-soft: rgb(20 217 181 / 0.12);
-  --color-status-claimed: #14d9b5;
-  --color-status-claimed-soft: rgb(20 217 181 / 0.12);
-  --color-status-pending: #f5b342;
-  --color-status-pending-soft: rgb(245 179 66 / 0.12);
-
-  /* Radius scale */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-full: 9999px;
-
-  /* Shadow scale */
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.20);
-  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.24);
-  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.28);
-
-  /* Spacing scale (4px base) */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --space-10: 40px;
-  --space-12: 48px;
-
-  /* Motion tokens */
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --duration-fast: 150ms;
-  --duration-base: 200ms;
+  --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-fast: 150ms;
+  --motion-base: 200ms;
 }
 
 @layer base {
@@ -99,11 +70,11 @@
 
 @layer utilities {
   .bg-primary-gradient {
-    background-image: linear-gradient(90deg, #2f6bff, #7b4dff);
+    background-image: linear-gradient(90deg, var(--color-primary-from), var(--color-primary-to));
   }
 
   .text-gradient-primary {
-    background-image: linear-gradient(90deg, #2f6bff, #7b4dff);
+    background-image: linear-gradient(90deg, var(--color-primary-from), var(--color-primary-to));
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -111,9 +82,8 @@
 
   .surface-card {
     background-color: var(--color-surface);
-    background-image: linear-gradient(180deg, #0f1329, #131833);
-    border: 1px solid rgb(255 255 255 / 0.08);
-    border-radius: 16px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
   }
 
   .animate-float-card {
@@ -131,77 +101,17 @@
 }
 
 /* ============================================================================
-   Stage 1 — Card foundation primitives (scoped, not global)
-   ============================================================================
-
-   Item card anatomy (for Stage 2):
-   .card > .card-media (4:3 or 16:10, object-fit cover, top corners clipped)
-     └─ status badge overlaid top-left
-   .card > .card-body
-     ├─ title (1-2 line clamp)
-     ├─ location + date (muted, small)
-     └─ action row
-
-   Usage: <div class="card card-interactive">...</div>
+   Reduced-motion safety net
    ============================================================================ */
 
-.card {
-  position: relative;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-  transition:
-    transform var(--duration-base) var(--ease-out),
-    box-shadow var(--duration-base) var(--ease-out),
-    border-color var(--duration-base) var(--ease-out);
-}
-
-.card-interactive {
-  cursor: pointer;
-}
-
-.card-interactive:hover {
-  transform: translateY(-2px);
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-md);
-}
-
-.card-interactive:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--accent-ring);
-}
-
-.card-media {
-  position: relative;
-  border-radius: calc(var(--radius-lg) - 1px);
-  overflow: hidden;
-  background: rgb(255 255 255 / 0.03);
-}
-
-.card-media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.card-media-placeholder {
-  width: 100%;
-  height: 100%;
-  background: rgb(255 255 255 / 0.03);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 600;
-  text-align: center;
-  padding: var(--space-3);
-}
-
-.card-body {
-  padding: var(--space-6);
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 .navbar-glass {
@@ -260,11 +170,6 @@
   .gradient-shimmer {
     animation: none;
   }
-  .card-interactive:hover {
-    transform: none;
-    border-color: var(--border);
-    box-shadow: var(--shadow-sm);
-  }
 }
 
 .font-editorial {
@@ -309,37 +214,6 @@
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
   --primary-from: #2f6bff;
   --primary-to: #7b4dff;
-
-  /* Stage 1 design tokens (CSS variable layer) */
-  --surface-raised: #131833;
-  --border-strong: rgb(255 255 255 / 0.16);
-  --accent-soft: rgb(20 217 181 / 0.12);
-  --accent-ring: rgb(20 217 181 / 0.5);
-  --text-primary: #ffffff;
-  --text-secondary: #a7adc7;
-  --text-muted: #777e9d;
-
-  --status-lost: #f0546b;
-  --status-lost-soft: rgb(240 84 107 / 0.12);
-  --status-found: #14d9b5;
-  --status-found-soft: rgb(20 217 181 / 0.12);
-  --status-claimed: #14d9b5;
-  --status-claimed-soft: rgb(20 217 181 / 0.12);
-  --status-pending: #f5b342;
-  --status-pending-soft: rgb(245 179 66 / 0.12);
-
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-full: 9999px;
-
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.20);
-  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.24);
-  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.28);
-
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --duration-fast: 150ms;
-  --duration-base: 200ms;
 
   font-family: Manrope, Inter, ui-sans-serif, system-ui, sans-serif;
   color: var(--muted);

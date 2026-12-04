@@ -31,16 +31,16 @@ export const Button: React.FC<ButtonProps> = ({
   title,
 }) => {
   const sizeClasses = {
-    sm: 'text-xs px-3 py-1.5 h-8 gap-1.5 rounded-lg',
-    md: 'text-sm px-4 py-2.5 h-10 gap-2 rounded-xl',
-    lg: 'text-base px-6 py-3 h-12 gap-2.5 rounded-xl',
+    sm: 'text-xs px-3 py-2 h-10 gap-1.5 rounded-[var(--radius-control)]',
+    md: 'text-sm px-4 py-2.5 h-10 gap-2 rounded-[var(--radius-control)]',
+    lg: 'text-base px-6 py-3 h-10 gap-2.5 rounded-[var(--radius-control)]',
   }
 
   const variantClasses = {
     primary:
-      'bg-primary-gradient text-white shadow-[0_8px_20px_rgba(47,107,255,0.28)] hover:brightness-110 active:scale-[0.98]',
+      'bg-accent text-accent-ink shadow-[0_8px_20px_rgba(20,217,181,0.25)] hover:bg-accent/90 active:scale-[0.98]',
     secondary:
-      'bg-surface-2 text-heading border border-line hover:border-white/20 active:scale-[0.98]',
+      'bg-transparent text-body border border-line-strong hover:border-white/20 active:scale-[0.98]',
     ghost: 'bg-transparent text-body hover:text-heading hover:bg-white/5',
     danger:
       'bg-danger/10 text-danger border border-danger/30 hover:bg-danger/16 active:scale-[0.98]',

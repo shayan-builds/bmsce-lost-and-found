@@ -19,30 +19,30 @@ export const StatCard: React.FC<StatCardProps> = ({
   onClick,
 }) => {
   const toneClasses = {
-    teal: 'bg-teal-950/40 border-teal-500/20 text-teal-400 group-hover:border-teal-500/40',
-    amber: 'bg-amber-950/40 border-amber-500/20 text-amber-400 group-hover:border-amber-500/40',
-    blue: 'bg-blue-950/40 border-blue-500/20 text-blue-400 group-hover:border-blue-500/40',
-    navy: 'bg-indigo-950/40 border-indigo-500/20 text-indigo-400 group-hover:border-indigo-500/40',
-    purple: 'bg-purple-950/40 border-purple-500/20 text-purple-400 group-hover:border-purple-500/40',
-    emerald: 'bg-emerald-950/40 border-emerald-500/20 text-emerald-400 group-hover:border-emerald-500/40',
+    teal: 'bg-accent/10 border-accent/20 text-accent group-hover:border-accent/40',
+    amber: 'bg-warning/10 border-warning/20 text-warning group-hover:border-warning/40',
+    blue: 'bg-info/10 border-info/20 text-info group-hover:border-info/40',
+    navy: 'bg-[var(--color-surface-2)] border-[var(--color-line)] text-neutral group-hover:border-[var(--color-line-strong)]',
+    purple: 'bg-info/10 border-info/20 text-info group-hover:border-info/40',
+    emerald: 'bg-accent/10 border-accent/20 text-accent group-hover:border-accent/40',
   }
 
   return (
     <div
       onClick={onClick}
-      className={`group relative bg-zinc-900/70 border border-zinc-800/80 rounded-2xl p-5 shadow-lg shadow-black/40 backdrop-blur-sm transition-all duration-200 hover:-translate-y-1 hover:border-zinc-700/80 flex items-start gap-4 ${onClick ? 'cursor-pointer' : ''}`}
+      className={`group relative bg-[var(--color-surface)] border border-[var(--color-line)] rounded-[var(--radius-card)] p-5 shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-1 hover:border-[var(--color-line-strong)] flex items-start gap-4 ${onClick ? 'cursor-pointer' : ''}`}
     >
-      <div className={`w-12 h-12 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${toneClasses[tone]}`}>
+      <div className={`w-12 h-12 rounded-[var(--radius-control)] border flex items-center justify-center shrink-0 transition-colors ${toneClasses[tone]}`}>
         <Icon size={24} />
       </div>
       <div className="flex flex-col min-w-0 flex-1">
-        <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider truncate">
+        <span className="text-xs font-semibold text-[var(--color-muted)] uppercase tracking-wider truncate">
           {label}
         </span>
-        <span className="text-3xl font-extrabold text-white tracking-tight my-1">
-          {value}
+        <span className={`text-3xl font-extrabold text-[var(--color-heading)] tracking-tight my-1 tabular-nums`}>
+          {value == null ? '--' : value}
         </span>
-        <span className="text-xs text-zinc-500 flex items-center gap-1 font-medium">
+        <span className="text-xs text-[var(--color-muted)] flex items-center gap-1 font-medium">
           {note}
         </span>
       </div>

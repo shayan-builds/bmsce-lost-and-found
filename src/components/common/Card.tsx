@@ -17,7 +17,7 @@ export const Card: React.FC<CardProps> = ({
     <div
       className={`surface-card overflow-hidden transition-all duration-200 ${
         padding ? 'p-5' : ''
-      } ${hover ? 'hover:-translate-y-1 hover:border-white/16' : ''} ${className}`}
+      } ${hover ? 'hover:-translate-y-1 hover:border-line-strong hover:shadow-raised' : ''} ${className}`}
       {...props}
     >
       {children}
