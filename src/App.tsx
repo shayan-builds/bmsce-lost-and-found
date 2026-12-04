@@ -10,7 +10,6 @@ import {
   AdminScreen,
 } from './types'
 import {
-  INITIAL_VAULT_RECORDS,
   INITIAL_DISPOSAL_RECORDS,
 } from './data/mockData'
 import { createItemReport, fetchBrowseableItems, type CreateItemReportInput } from './lib/items'
@@ -27,6 +26,7 @@ import {
   type AdminItemReport,
   type ItemReportStatus,
 } from './lib/itemReports'
+import { assignItemToVault, fetchApprovedClaimForVaultItem, fetchVaultData, releaseVaultItem } from './lib/vault'
 
 // Auth Components
 const LoginScreen = lazy(() => import('./components/auth/LoginScreen'))
@@ -126,7 +126,9 @@ export default function App() {
   const [studentClaimsLoading, setStudentClaimsLoading] = useState(false)
   const [studentClaimsError, setStudentClaimsError] = useState<string | null>(null)
   const studentClaimsRequestIdRef = useRef(0)
-  const [vaultRecords, setVaultRecords] = useState<VaultRecord[]>(INITIAL_VAULT_RECORDS)
+  const [vaultRecords, setVaultRecords] = useState<VaultRecord[]>([])
+  const [vaultLoading, setVaultLoading] = useState(false)
+  const [vaultError, setVaultError] = useState<string | null>(null)
   const [disposalRecords, setDisposalRecords] = useState<DisposalRecord[]>(INITIAL_DISPOSAL_RECORDS)
 
   // Global Modals State
@@ -251,16 +253,48 @@ export default function App() {
     }
   }, [])
 
+  const loadVaultData = useCallback(async () => {
+    if (currentUser?.role !== 'admin') {
+      setVaultRecords([])
+      setVaultError(null)
+      setVaultLoading(false)
+      return
+    }
+    setVaultLoading(true)
+    setVaultError(null)
+    try {
+      const data = await fetchVaultData(true)
+      setVaultRecords(data.vaultRecords)
+      setItems((prev) => {
+        if (prev.length === 0) return data.items
+        const byId = new Map(data.items.map((item) => [item.id, item]))
+        return prev.map((item) => byId.get(item.id) ?? item)
+      })
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unable to load vault records.'
+      setVaultRecords([])
+      setVaultError(message)
+    } finally {
+      setVaultLoading(false)
+    }
+  }, [currentUser?.role])
+
   useEffect(() => {
     if (!currentUser?.id) {
       itemsRequestIdRef.current += 1
       setItems([])
       setItemsError(null)
       setItemsLoading(false)
+      setVaultRecords([])
+      setVaultError(null)
+      setVaultLoading(false)
       return
     }
     void loadItems()
-  }, [currentUser?.id, loadItems])
+    if (currentUser.role === 'admin') {
+      void loadVaultData()
+    }
+  }, [currentUser?.id, currentUser?.role, loadItems, loadVaultData])
 
   const loadStudentClaims = useCallback(async () => {
     if (!currentUser) return
@@ -470,59 +504,66 @@ export default function App() {
   }
 
   // Admin Vault Assign
-  const handleAssignStorage = (
+  const handleAssignStorage = async (
     itemId: string,
     vId: string,
     shlf: string,
     bn: string
   ) => {
-    const targetItem = items.find((i) => i.id === itemId)
-    const newRecord: VaultRecord = {
-      id: `VLT-00${vaultRecords.length + 1}`,
+    const isAdmin = currentUser?.role === 'admin'
+    const staffName = currentUser?.name || 'Campus Security'
+    const { item: updatedItem, vaultRecord: updatedRecord } = await assignItemToVault({
       itemId,
-      itemTitle: targetItem?.title || 'Campus Asset',
-      categoryCode: targetItem?.categoryCode || 'B',
       vaultId: vId,
       shelf: shlf,
       bin: bn,
-      checkedInDate: 'Just now',
-      checkedInBy: currentUser?.name || 'Capt. R. Suresh',
-      status: 'Stored',
-      qrCode: `QR-${itemId}-VAULT`,
-    }
+      staffName,
+      isAdmin,
+    })
 
-    setVaultRecords((prev) => [newRecord, ...prev])
+    setVaultRecords((prev) => {
+      const exists = prev.some((r) => r.id === updatedRecord.id)
+      if (exists) {
+        return prev.map((r) => (r.id === updatedRecord.id ? updatedRecord : r))
+      }
+      return [updatedRecord, ...prev]
+    })
 
-    // Update item status to In Vault
     setItems((prev) =>
-      prev.map((i) =>
-        i.id === itemId
-          ? {
-              ...i,
-              status: 'In Vault',
-              vaultLocation: { vaultId: vId, shelf: shlf, bin: bn, qrCode: `QR-${itemId}-VAULT` },
-            }
-          : i
-      )
+      prev.map((i) => (i.id === updatedItem.id ? updatedItem : i))
     )
   }
 
   // Admin Vault Checkout
-  const handleCompleteCheckout = (
-    recordId: string,
-    claimant: string,
-    staffName: string
+  const handleLoadApprovedClaim = async (itemId: string) => {
+    return fetchApprovedClaimForVaultItem(itemId, currentUser?.role === 'admin')
+  }
+
+  const handleCompleteCheckout = async (
+    itemId: string,
+    claimantId: string,
+    confirmed: boolean
   ) => {
+    const isAdmin = currentUser?.role === 'admin'
+
+    const { item: updatedItem, vaultRecord: updatedRecord, claimId } = await releaseVaultItem({
+      itemId,
+      claimantId,
+      confirmed,
+      isAdmin,
+    })
+
     setVaultRecords((prev) =>
-      prev.map((r) => (r.id === recordId ? { ...r, status: 'Handed Over' } : r))
+      prev.map((r) => (r.itemId === itemId ? updatedRecord : r))
     )
 
-    const rec = vaultRecords.find((r) => r.id === recordId)
-    if (rec) {
-      setItems((prev) =>
-        prev.map((i) => (i.id === rec.itemId ? { ...i, status: 'Claimed' } : i))
-      )
-    }
+    setItems((prev) =>
+      prev.map((i) => (i.id === updatedItem.id ? updatedItem : i))
+    )
+
+    // `complete_vault_checkout` persists the authoritative `item.handed_over`
+    // event to `public.audit_logs` in the same database transaction.
+    void claimId
   }
 
   // Admin Disposal Execution
@@ -715,6 +756,10 @@ export default function App() {
                 <VaultManagement
                   vaultRecords={vaultRecords}
                   items={items}
+                  loading={vaultLoading}
+                  error={vaultError}
+                  onRetry={loadVaultData}
+                  onLoadApprovedClaim={handleLoadApprovedClaim}
                   onAssignStorage={handleAssignStorage}
                   onCompleteCheckout={handleCompleteCheckout}
                 />
