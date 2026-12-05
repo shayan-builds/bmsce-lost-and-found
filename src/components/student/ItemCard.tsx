@@ -19,7 +19,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({ item, onViewDetails }) => {
 
   return (
     <article
-      className="group relative flex flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--color-surface)] shadow-[var(--shadow-card)] transition-all duration-200 ease-out hover:-translate-y-[2px] hover:shadow-[var(--shadow-raised)] hover:border-[var(--line-strong)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent/45 focus-visible:ring-offset-[2px] focus-visible:ring-offset-[var(--color-surface)]"
+      className="group relative flex flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface)] shadow-[var(--shadow-card)] transition-all duration-200 ease-out hover:-translate-y-[2px] hover:shadow-[var(--shadow-raised)] hover:border-[var(--color-line-strong)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent/45 focus-visible:ring-offset-[2px] focus-visible:ring-offset-[var(--color-surface)]"
     >
       {/* Top Image Preview & Status Overlays */}
       <div className="relative h-48 w-full overflow-hidden rounded-t-[calc(var(--radius-card)-1px)]">
@@ -47,7 +47,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({ item, onViewDetails }) => {
 
         {/* Item ID Tag */}
         <div className="absolute bottom-3 left-3 pointer-events-none">
-          <span className="font-mono text-[10px] font-bold tracking-wider px-2 py-0.5 rounded bg-[var(--color-surface-2)]/80 text-[var(--color-muted)] border border-[var(--line)]">
+          <span className="font-mono text-[10px] font-bold tracking-wider px-2 py-0.5 rounded bg-[var(--color-surface-2)]/80 text-[var(--color-muted)] border border-[var(--color-line)]">
             {item.id}
           </span>
         </div>
@@ -67,7 +67,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({ item, onViewDetails }) => {
         </div>
 
         {/* Meta */}
-        <div className="pt-3 border-t border-[var(--line)] space-y-2 text-xs">
+        <div className="pt-3 border-t border-[var(--color-line)] space-y-2 text-xs">
           <div className="flex items-center gap-1.5 text-[var(--color-muted)]">
             <MapPin size={13} className="shrink-0 text-[var(--color-muted)]" />
             <span className="truncate">{item.location}</span>
@@ -93,7 +93,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({ item, onViewDetails }) => {
           <button
             type="button"
             onClick={() => onViewDetails(item)}
-            className="w-full py-2 px-3 rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--color-surface-2)] text-[var(--color-body)] text-xs font-semibold flex items-center justify-center gap-2 transition-colors hover:bg-teal-600 hover:text-white hover:border-teal-600 focus-visible:outline-none focus-visible:ring-[2px] focus-visible:ring-accent/45 focus-visible:ring-offset-[2px] focus-visible:ring-offset-[var(--color-surface)]"
+            className="w-full py-2 px-3 rounded-[var(--radius-control)] border border-[var(--color-line)] bg-[var(--color-surface-2)] text-[var(--color-body)] text-xs font-semibold flex items-center justify-center gap-2 transition-colors hover:bg-teal-600 hover:text-white hover:border-teal-600 focus-visible:outline-none focus-visible:ring-[2px] focus-visible:ring-accent/45 focus-visible:ring-offset-[2px] focus-visible:ring-offset-[var(--color-surface)]"
           >
             <Eye size={14} />
             <span>View Details</span>

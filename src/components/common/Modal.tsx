@@ -1,4 +1,4 @@
-import React, { ReactNode, useEffect } from 'react'
+import React, { ReactNode, useEffect, useId, useRef } from 'react'
 import { X } from 'lucide-react'
 
 export interface ModalProps {
@@ -20,19 +20,34 @@ export const Modal: React.FC<ModalProps> = ({
   maxWidth = 'lg',
   showClose = true,
 }) => {
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const titleId = useId()
   useEffect(() => {
+    if (!isOpen) return
+    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const previousOverflow = document.body.style.overflow
+    const focusables = () => dialogRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+    window.setTimeout(() => (focusables()?.[0] ?? dialogRef.current)?.focus(), 0)
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
         onClose()
+        trigger?.focus()
+      }
+      if (e.key === 'Tab') {
+        const nodes = focusables()
+        if (!nodes?.length) { e.preventDefault(); dialogRef.current?.focus(); return }
+        const first = nodes[0]
+        const last = nodes[nodes.length - 1]
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
       }
     }
-    if (isOpen) {
-      document.body.style.overflow = 'hidden'
-      window.addEventListener('keydown', handleKeyDown)
-    }
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', handleKeyDown)
     return () => {
-      document.body.style.overflow = ''
+      document.body.style.overflow = previousOverflow
       window.removeEventListener('keydown', handleKeyDown)
+      trigger?.focus()
     }
   }, [isOpen, onClose])
 
@@ -59,15 +74,19 @@ export const Modal: React.FC<ModalProps> = ({
 
       {/* Modal Dialog */}
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
+        aria-label={title ? undefined : 'Dialog'}
+        tabIndex={-1}
         className={`relative w-full ${maxWidthClasses[maxWidth]} bg-[var(--color-surface)] border border-[var(--color-line)] rounded-[var(--radius-card)] shadow-[var(--shadow-overlay)] z-10 overflow-hidden my-8 animate-in fade-in zoom-in-95 duration-200 text-[var(--color-heading)]`}
       >
         {(title || showClose) && (
           <div className="flex items-start justify-between p-5 sm:p-6 border-b border-[var(--color-line)] bg-[var(--color-surface)]/60">
             <div>
               {title && (
-                <h3 className="text-lg sm:text-xl font-bold text-[var(--color-heading)] tracking-tight">
+                <h3 id={titleId} className="text-lg sm:text-xl font-bold text-[var(--color-heading)] tracking-tight">
                   {title}
                 </h3>
               )}

@@ -36,6 +36,7 @@ const ReportWizard = lazy(() => import('./components/student/ReportWizard'))
 const MyClaims = lazy(() => import('./components/student/MyClaims'))
 const StudentAnalytics = lazy(() => import('./components/student/StudentAnalytics'))
 import StudentFooter from './components/student/StudentFooter'
+import MobileTabBar from './components/student/MobileTabBar'
 import ItemDetailModal from './components/student/ItemDetailModal'
 import ClaimModal from './components/student/ClaimModal'
 
@@ -633,7 +634,7 @@ export default function App() {
     <div className={`min-h-screen ${currentView === 'student' && studentScreen === 'dashboard' ? 'bg-transparent' : 'bg-page'} text-body flex flex-col font-sans selection:bg-primary-to selection:text-white`}>
       {currentView === 'student' ? (
         /* STUDENT VIEW (Pillar 3 & 4 & 5) */
-        <div className="flex flex-col min-h-screen">
+        <div className="flex flex-col min-h-screen pb-24 md:pb-0">
           <StudentHeader
             currentScreen={studentScreen}
             onNavigate={(screen) => {
@@ -647,7 +648,7 @@ export default function App() {
             onSwitchToAdmin={currentUser.role === 'admin' ? handleSwitchToAdmin : undefined}
           />
 
-          <main className="flex-1">
+          <main id="main-content" className="flex-1">
             <AnimatePresence mode="wait" initial={false}>
             <motion.div key={studentScreen} initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -8 }} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}>
             <Suspense fallback={<div className="min-h-[50vh]" aria-hidden="true" />}>
@@ -689,6 +690,11 @@ export default function App() {
             </motion.div>
             </AnimatePresence>
           </main>
+          <MobileTabBar currentScreen={studentScreen} onNavigate={(screen) => {
+            if (screen === 'report') navigateToReport()
+            else setStudentScreen(screen)
+            window.scrollTo({ top: 0, behavior: 'smooth' })
+          }} />
           <StudentFooter onNavigate={(screen) => screen === 'report' ? navigateToReport() : setStudentScreen(screen)} />
         </div>
       ) : (

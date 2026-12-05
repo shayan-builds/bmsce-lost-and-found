@@ -118,69 +118,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ initialError }) => {
 
   return (
     <main className="login-page">
-      <svg
-        className="login-page-decoration"
-        aria-hidden="true"
-        focusable="false"
-        viewBox="0 0 1000 700"
-        preserveAspectRatio="none"
-      >
-        <motion.path
-          className="login-decoration-shape"
-          animate={
-            reduceMotion
-              ? {}
-              : {
-                  d: [
-                    "M0 55 100 0 150 85 62 132Z",
-                    "M10 60 110 10 160 95 72 142Z",
-                    "M0 55 100 0 150 85 62 132Z",
-                  ],
-                }
-          }
-          transition={
-            reduceMotion
-              ? {}
-              : { duration: 8, repeat: Infinity, ease: "linear" }
-          }
-          fill="#FFAA00"
-          fillOpacity=".08"
-        />
-        <motion.path
-          className="login-decoration-shape"
-          animate={
-            reduceMotion
-              ? {}
-              : {
-                  d: [
-                    "m1000 40-100 44-20-74 120-10Z",
-                    "m1000 50-110 54-30-84 130-20Z",
-                    "m1000 40-100 44-20-74 120-10Z",
-                  ],
-                }
-          }
-          transition={
-            reduceMotion
-              ? {}
-              : { duration: 10, repeat: Infinity, ease: "linear", delay: 1 }
-          }
-          fill="#E3301E"
-          fillOpacity=".08"
-        />
-        <path d="m0 700 0-110 118 44-52 66Z" fill="#E3301E" fillOpacity=".07" />
-        <path
-          d="m1000 700-125-22 72-95 53 28Z"
-          fill="#FFAA00"
-          fillOpacity=".08"
-        />
-        <path
-          d="M-40 245c150-80 270-68 380 12s205 85 318 10 227-80 382-20M-30 282c145-77 268-65 370 10s206 83 318 10 228-78 380-20"
-          fill="none"
-          stroke="#fff"
-          strokeOpacity=".05"
-          strokeWidth="1.5"
-        />
-      </svg>
       <motion.section
         className="login-layout"
         aria-label="BMSCE Lost and Found sign in"
@@ -190,7 +127,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ initialError }) => {
       >
         <aside className="login-promo">
           <motion.img
-            className="login-promo-image slow-float"
+            className="login-promo-image"
             src={heroImage}
             alt=""
             aria-hidden="true"
@@ -204,7 +141,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ initialError }) => {
           <div className="login-promo-copy">
             <motion.h2
               variants={reduceMotion ? staticVariants : fadeUp}
-              className="login-promo-heading"
+              className="font-display text-2xl font-semibold text-heading"
             >
               We&apos;ve got you.
             </motion.h2>
@@ -421,7 +358,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ initialError }) => {
               </motion.form>
             </AnimatePresence>
 
-            <motion.p className="login-policy" variants={fadeUp}>
+            <motion.p className="login-policy" variants={activeFadeUp}>
               <ShieldCheck size={13} aria-hidden="true" />
               Your email address must be confirmed before it is treated as
               verified.
