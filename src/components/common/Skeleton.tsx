@@ -9,7 +9,7 @@ export interface SkeletonProps {
 export const Skeleton: React.FC<SkeletonProps> = ({ className = '', width, height }) => {
   return (
     <div
-      className={`animate-pulse rounded-[var(--radius-chip)] bg-[var(--color-surface-2)] border border-[var(--color-line)] ${className}`}
+      className={`animate-pulse rounded-chip bg-surface-2 border border-line ${className}`}
       style={{ width, height }}
     />
   )

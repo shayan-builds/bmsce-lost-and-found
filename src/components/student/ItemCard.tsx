@@ -19,7 +19,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({ item, onViewDetails }) => {
 
   return (
     <article
-      className="group relative flex flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface)] shadow-[var(--shadow-card)] transition-all duration-200 ease-out hover:-translate-y-[2px] hover:shadow-[var(--shadow-raised)] hover:border-[var(--color-line-strong)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent/45 focus-visible:ring-offset-[2px] focus-visible:ring-offset-[var(--color-surface)]"
+      className="group relative flex flex-col justify-between overflow-hidden rounded-card border border-line bg-surface shadow-card transition-all duration-200 ease-out hover:-translate-y-[2px] hover:shadow-raised hover:border-line-strong focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-fg/45 focus-visible:ring-offset-[2px] focus-visible:ring-offset-surface"
     >
       {/* Top Image Preview & Status Overlays */}
       <div className="relative h-48 w-full overflow-hidden rounded-t-[calc(var(--radius-card)-1px)]">
@@ -33,9 +33,9 @@ export const ItemCard: React.FC<ItemCardProps> = ({ item, onViewDetails }) => {
             decoding="async"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center text-center bg-[var(--color-surface-2)]">
-            <ImageIcon size={24} className="mx-auto text-[var(--color-muted)] mb-2" />
-            <span className="text-[10px] font-semibold text-[var(--color-muted)] tracking-wider uppercase">
+          <div className="w-full h-full flex flex-col items-center justify-center text-center bg-surface-2">
+            <ImageIcon size={24} className="mx-auto text-muted mb-2" />
+            <span className="text-[10px] font-semibold text-muted tracking-wider uppercase">
               No image available
             </span>
           </div>
@@ -47,7 +47,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({ item, onViewDetails }) => {
 
         {/* Item ID Tag */}
         <div className="absolute bottom-3 left-3 pointer-events-none">
-          <span className="font-mono text-[10px] font-bold tracking-wider px-2 py-0.5 rounded bg-[var(--color-surface-2)]/80 text-[var(--color-muted)] border border-[var(--color-line)]">
+          <span className="font-mono text-[10px] font-bold tracking-wider px-2 py-0.5 rounded bg-surface-2/80 text-muted border border-line">
             {item.id}
           </span>
         </div>
@@ -56,33 +56,33 @@ export const ItemCard: React.FC<ItemCardProps> = ({ item, onViewDetails }) => {
       {/* Content Body */}
       <div className="p-5 flex flex-col flex-1 justify-between gap-3 text-left">
         <div>
-          <h3 className="text-sm font-bold text-[var(--color-heading)] group-hover:text-teal-400 transition-colors line-clamp-1">
+          <h3 className="text-sm font-bold text-heading group-hover:text-accent-fg transition-colors line-clamp-1">
             {item.title}
           </h3>
           {item.description && (
-            <p className="text-xs text-[var(--color-muted)] line-clamp-2 mt-1.5 font-normal leading-relaxed">
+            <p className="text-xs text-muted line-clamp-2 mt-1.5 font-normal leading-relaxed">
               {item.description}
             </p>
           )}
         </div>
 
         {/* Meta */}
-        <div className="pt-3 border-t border-[var(--color-line)] space-y-2 text-xs">
-          <div className="flex items-center gap-1.5 text-[var(--color-muted)]">
-            <MapPin size={13} className="shrink-0 text-[var(--color-muted)]" />
+        <div className="pt-3 border-t border-line space-y-2 text-xs">
+          <div className="flex items-center gap-1.5 text-muted">
+            <MapPin size={13} className="shrink-0 text-muted" />
             <span className="truncate">{item.location}</span>
           </div>
 
-          <div className="flex items-center justify-between text-[10px] text-[var(--color-muted)]">
+          <div className="flex items-center justify-between text-[10px] text-muted">
             <span className="flex items-center gap-1">
-              <Clock size={12} className="text-[var(--color-muted)]" />
+              <Clock size={12} className="text-muted" />
               {item.date}
             </span>
             <span
-              className="inline-flex items-center gap-1 text-teal-400/90 font-medium"
+              className="inline-flex items-center gap-1 text-accent-fg/90 font-medium"
               title="Reporter details protected by BMSCE Privacy Guard"
             >
-              <ShieldCheck size={11} className="text-teal-400" />
+              <ShieldCheck size={11} className="text-accent-fg" />
               Privacy Guard
             </span>
           </div>
@@ -93,7 +93,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({ item, onViewDetails }) => {
           <button
             type="button"
             onClick={() => onViewDetails(item)}
-            className="w-full py-2 px-3 rounded-[var(--radius-control)] border border-[var(--color-line)] bg-[var(--color-surface-2)] text-[var(--color-body)] text-xs font-semibold flex items-center justify-center gap-2 transition-colors hover:bg-teal-600 hover:text-white hover:border-teal-600 focus-visible:outline-none focus-visible:ring-[2px] focus-visible:ring-accent/45 focus-visible:ring-offset-[2px] focus-visible:ring-offset-[var(--color-surface)]"
+            className="w-full py-2 px-3 rounded-control border border-line bg-surface-2 text-body text-xs font-semibold flex items-center justify-center gap-2 transition-colors hover:bg-accent hover:text-accent-ink hover:border-accent-fg focus-visible:outline-none focus-visible:ring-[2px] focus-visible:ring-accent-fg/45 focus-visible:ring-offset-[2px] focus-visible:ring-offset-surface"
           >
             <Eye size={14} />
             <span>View Details</span>

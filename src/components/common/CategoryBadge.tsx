@@ -13,9 +13,9 @@ export interface CategoryBadgeProps {
 
 const categoryTones: Record<ItemCategoryCode, { bg: string; text: string; border: string; iconColor: string }> = {
   A: { bg: 'bg-warning/12', text: 'text-warning', border: 'border-warning/30', iconColor: 'text-warning' },
-  B: { bg: 'bg-[var(--color-surface-2)]', text: 'text-[var(--color-neutral)]', border: 'border-[var(--color-line)]', iconColor: 'text-[var(--color-neutral)]' },
-  C: { bg: 'bg-[var(--color-surface-2)]', text: 'text-[var(--color-neutral)]', border: 'border-[var(--color-line)]', iconColor: 'text-[var(--color-neutral)]' },
-  D: { bg: 'bg-[var(--color-surface-2)]', text: 'text-[var(--color-neutral)]', border: 'border-[var(--color-line)]', iconColor: 'text-[var(--color-neutral)]' },
+  B: { bg: 'bg-surface-2', text: 'text-neutral', border: 'border-line', iconColor: 'text-neutral' },
+  C: { bg: 'bg-surface-2', text: 'text-neutral', border: 'border-line', iconColor: 'text-neutral' },
+  D: { bg: 'bg-surface-2', text: 'text-neutral', border: 'border-line', iconColor: 'text-neutral' },
   E: { bg: 'bg-warning/12', text: 'text-warning', border: 'border-warning/30', iconColor: 'text-warning' },
 }
 
@@ -50,7 +50,7 @@ export const CategoryBadge: React.FC<CategoryBadgeProps> = ({
       {showIcon && icons[categoryCode]}
       <span className="font-bold tracking-wider">Cat {categoryCode}</span>
       {showLabel && (
-        <span className="text-[var(--color-muted)] border-l border-[var(--color-line)] pl-1.5 ml-0.5 truncate max-w-[120px]">
+        <span className="text-muted border-l border-line pl-1.5 ml-0.5 truncate max-w-[120px]">
           {config.name.split(' ')[0]}
         </span>
       )}

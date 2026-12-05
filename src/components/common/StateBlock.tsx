@@ -13,24 +13,24 @@ export interface StateBlockProps {
 
 const variantConfig: Record<StateBlockVariant, { border: string; bg: string; icon: React.ReactNode; titleColor: string; descColor: string }> = {
   loading: {
-    border: 'border-[var(--color-line)]',
-    bg: 'bg-[var(--color-surface-2)]/40',
-    icon: <div className="h-12 w-12 rounded-full bg-[var(--color-surface-2)] animate-pulse" />,
-    titleColor: 'text-[var(--color-heading)]',
-    descColor: 'text-[var(--color-muted)]',
+    border: 'border-line',
+    bg: 'bg-surface-2/40',
+    icon: <div className="h-12 w-12 rounded-full bg-surface-2 animate-pulse" />,
+    titleColor: 'text-heading',
+    descColor: 'text-muted',
   },
   empty: {
-    border: 'border-[var(--color-line)]',
-    bg: 'bg-[var(--color-surface-2)]/40',
-    icon: <div className="h-12 w-12 rounded-full bg-[var(--color-surface-2)]" />,
-    titleColor: 'text-[var(--color-heading)]',
-    descColor: 'text-[var(--color-muted)]',
+    border: 'border-line',
+    bg: 'bg-surface-2/40',
+    icon: <div className="h-12 w-12 rounded-full bg-surface-2" />,
+    titleColor: 'text-heading',
+    descColor: 'text-muted',
   },
   error: {
     border: 'border-danger/30',
     bg: 'bg-danger/10',
     icon: <AlertTriangle size={22} className="text-danger" />,
-    titleColor: 'text-[var(--color-heading)]',
+    titleColor: 'text-heading',
     descColor: 'text-danger/85',
   },
 }
@@ -39,7 +39,7 @@ export const StateBlock: React.FC<StateBlockProps> = ({ variant, title, descript
   const config = variantConfig[variant]
 
   return (
-    <div className={`flex flex-col items-center justify-center gap-3 rounded-[var(--radius-card)] p-8 py-16 text-center ${config.border} ${config.bg} ${className}`}>
+    <div className={`flex flex-col items-center justify-center gap-3 rounded-card p-8 py-16 text-center ${config.border} ${config.bg} ${className}`}>
       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full">{config.icon}</div>
       <h3 className={`text-base font-bold ${config.titleColor}`}>{title}</h3>
       {description && <p className={`mx-auto max-w-md text-xs ${config.descColor} leading-relaxed`}>{description}</p>}

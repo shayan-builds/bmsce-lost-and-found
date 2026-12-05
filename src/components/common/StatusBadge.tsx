@@ -17,18 +17,18 @@ export interface StatusBadgeProps {
 }
 
 const toneClasses: Record<string, string> = {
-  accent: 'bg-accent/20 text-accent border-accent/40',
+  accent: 'bg-accent/20 text-accent-fg border-accent-fg/40',
   warning: 'bg-warning/20 text-warning border-warning/40',
   info: 'bg-info/20 text-info border-info/40',
-  neutral: 'bg-[var(--color-surface-2)] text-[var(--color-neutral)] border-[var(--color-line)]',
+  neutral: 'bg-surface-2 text-neutral border-line',
   danger: 'bg-danger/20 text-danger border-danger/40',
 }
 
 const toneIconColor: Record<string, string> = {
-  accent: 'text-accent',
+  accent: 'text-accent-fg',
   warning: 'text-warning',
   info: 'text-info',
-  neutral: 'text-[var(--color-muted)]',
+  neutral: 'text-muted',
   danger: 'text-danger',
 }
 

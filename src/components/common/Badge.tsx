@@ -18,9 +18,9 @@ export const Badge: React.FC<BadgeProps> = ({
   const toneMap: Record<BadgeTone, { bg: string; text: string; dot: string; border: string }> = {
     teal: {
       bg: 'bg-accent/12',
-      text: 'text-accent',
+      text: 'text-accent-fg',
       dot: 'bg-accent',
-      border: 'border-accent/30',
+      border: 'border-accent-fg/30',
     },
     amber: {
       bg: 'bg-warning/12',
@@ -48,15 +48,15 @@ export const Badge: React.FC<BadgeProps> = ({
     },
     emerald: {
       bg: 'bg-accent/12',
-      text: 'text-accent',
+      text: 'text-accent-fg',
       dot: 'bg-accent',
-      border: 'border-accent/30',
+      border: 'border-accent-fg/30',
     },
     neutral: {
-      bg: 'bg-[var(--color-surface-2)]',
-      text: 'text-[var(--color-neutral)]',
-      dot: 'bg-[var(--color-muted)]',
-      border: 'border-[var(--color-line)]',
+      bg: 'bg-surface-2',
+      text: 'text-neutral',
+      dot: 'bg-muted',
+      border: 'border-line',
     },
   }
 

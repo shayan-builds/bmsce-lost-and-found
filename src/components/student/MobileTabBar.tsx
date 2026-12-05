@@ -19,7 +19,7 @@ export default function MobileTabBar({ currentScreen, onNavigate }: MobileTabBar
     <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-40 grid h-[calc(64px+env(safe-area-inset-bottom))] grid-cols-4 border-t border-line bg-page pb-[env(safe-area-inset-bottom)] md:hidden">
       {items.map(({ id, label, icon: Icon }) => {
         const active = currentScreen === id
-        return <button key={id} type="button" onClick={() => onNavigate(id)} aria-current={active ? 'page' : undefined} className={`flex min-h-11 flex-col items-center justify-center gap-1 text-xs focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-accent ${active ? 'text-accent' : 'text-muted'}`}>
+        return <button key={id} type="button" onClick={() => onNavigate(id)} aria-current={active ? 'page' : undefined} className={`flex min-h-11 flex-col items-center justify-center gap-1 text-xs focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-accent-fg ${active ? 'text-accent-fg' : 'text-muted'}`}>
           <Icon size={18} aria-hidden="true" /><span className={active ? 'font-semibold text-heading' : ''}>{label}</span>
         </button>
       })}

@@ -185,8 +185,8 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
         <motion.div className="space-y-4" variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-80px' }}>
           <div className="text-center md:text-left">
-            <h2 className="m-0 text-[28px] font-extrabold leading-tight tracking-[-0.01em] text-white md:text-[40px]">Campus Recovery Index</h2>
-            <h3 className="mt-2 text-xl font-semibold text-[#C9CEE6]">Browse Campus Items</h3>
+            <h2 className="m-0 text-[28px] font-extrabold leading-tight tracking-[-0.01em] text-heading md:text-[40px]">Campus Recovery Index</h2>
+            <h3 className="mt-2 text-xl font-semibold text-heading">Browse Campus Items</h3>
             <p className="mt-1.5 text-sm text-body">
               {loading
                 ? 'Loading campus items from Supabase…'
@@ -197,34 +197,34 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </div>
 
           <div className="w-full overflow-x-auto py-1">
-            <div role="tablist" aria-label="Filter by item status" className="mx-auto flex w-max items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1 backdrop-blur-sm">
+            <div role="tablist" aria-label="Filter by item status" className="mx-auto flex w-max items-center gap-1 rounded-full border border-line bg-surface/[0.04] p-1 backdrop-blur-sm">
               {statusTabs.map((status, index) => {
                 const isActive = selectedStatus === status
-                return <button key={status} type="button" onClick={() => setSelectedStatus(status)} ref={(element) => { statusTabRefs.current[index] = element }} onKeyDown={(event) => handleStatusTabKeyDown(event, index)} role="tab" aria-selected={isActive} tabIndex={isActive ? 0 : -1} className={`relative isolate flex min-h-10 flex-none cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 sm:px-4 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${isActive ? 'text-white' : 'text-[#A7ADC7] hover:text-white'}`}>
-                  {isActive && <motion.span layoutId="status-tab-indicator" transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }} className="absolute inset-0 -z-10 rounded-full bg-white/[0.12]" aria-hidden="true" />}
+                return <button key={status} type="button" onClick={() => setSelectedStatus(status)} ref={(element) => { statusTabRefs.current[index] = element }} onKeyDown={(event) => handleStatusTabKeyDown(event, index)} role="tab" aria-selected={isActive} tabIndex={isActive ? 0 : -1} className={`relative isolate flex min-h-10 flex-none cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 sm:px-4 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg ${isActive ? 'text-heading' : 'text-body hover:text-heading'}`}>
+                  {isActive && <motion.span layoutId="status-tab-indicator" transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }} className="absolute inset-0 -z-10 rounded-full bg-surface/[0.12]" aria-hidden="true" />}
                   <span className="relative">{status}</span><span className="relative text-[10px] text-current/75">{statusCounts[status] ?? 0}</span>
                 </button>
               })}
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 rounded-2xl border border-zinc-800/80 bg-zinc-900/80 p-3 sm:grid-cols-12">
+          <div className="grid grid-cols-1 gap-3 rounded-2xl border border-line/80 bg-surface/80 p-3 sm:grid-cols-12">
             <div className="relative flex items-center sm:col-span-6">
-              <Search size={16} className="pointer-events-none absolute left-3.5 text-zinc-500" />
-              <input aria-label="Search campus items" type="search" value={searchDraft} onChange={(event) => setSearchDraft(event.target.value)} placeholder="Search by item name, ID, or description..." className="w-full rounded-xl border border-zinc-800 bg-zinc-950 py-2.5 pl-10 pr-10 text-xs text-zinc-100 placeholder-zinc-500 focus:border-teal-500 focus:outline-none sm:text-sm" />
-              {searchDraft && <button type="button" aria-label="Clear search" onClick={() => { setSearchDraft(''); setQuery('') }} className="absolute right-3 text-zinc-500 hover:text-zinc-300"><X size={14} /></button>}
+              <Search size={16} className="pointer-events-none absolute left-3.5 text-muted" />
+              <input aria-label="Search campus items" type="search" value={searchDraft} onChange={(event) => setSearchDraft(event.target.value)} placeholder="Search by item name, ID, or description..." className="w-full rounded-xl border border-line bg-page py-2.5 pl-10 pr-10 text-xs text-heading placeholder:text-muted focus:border-accent-fg focus:outline-none sm:text-sm" />
+              {searchDraft && <button type="button" aria-label="Clear search" onClick={() => { setSearchDraft(''); setQuery('') }} className="absolute right-3 text-muted hover:text-body"><X size={14} /></button>}
             </div>
             <div className="relative flex items-center sm:col-span-4">
-              <MapPin size={16} className="pointer-events-none absolute left-3.5 text-zinc-500" />
-              <select aria-label="Filter by campus location" value={selectedLocation} onChange={(event) => { setSelectedLocation(event.target.value); setSelectedFloor(null) }} className="w-full cursor-pointer appearance-none rounded-xl border border-zinc-800 bg-zinc-950 py-2.5 pl-10 pr-8 text-xs text-zinc-200 focus:border-teal-500 focus:outline-none sm:text-sm">
+              <MapPin size={16} className="pointer-events-none absolute left-3.5 text-muted" />
+              <select aria-label="Filter by campus location" value={selectedLocation} onChange={(event) => { setSelectedLocation(event.target.value); setSelectedFloor(null) }} className="w-full cursor-pointer appearance-none rounded-xl border border-line bg-page py-2.5 pl-10 pr-8 text-xs text-heading focus:border-accent-fg focus:outline-none sm:text-sm">
                 <option value="">All Campus Locations</option>
                 {['Academic Blocks', 'Departments', 'Food', 'Halls & Sports'].map((group) => <optgroup key={group} label={group}>{CAMPUS_LOCATIONS.filter((location) => location.group === group).map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</optgroup>)}
               </select>
             </div>
-            {selectedLocationInfo?.floors && <div className="sm:col-span-2"><select aria-label="Filter by floor" value={selectedFloor ?? ''} onChange={(event) => setSelectedFloor(event.target.value ? Number(event.target.value) : null)} className="w-full cursor-pointer appearance-none rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2.5 text-xs text-zinc-200 focus:border-teal-500 focus:outline-none sm:text-sm"><option value="">All floors</option>{Array.from({ length: selectedLocationInfo.floors }, (_, index) => index + 1).map((floor) => <option key={floor} value={floor}>Floor {floor}</option>)}</select></div>}
+            {selectedLocationInfo?.floors && <div className="sm:col-span-2"><select aria-label="Filter by floor" value={selectedFloor ?? ''} onChange={(event) => setSelectedFloor(event.target.value ? Number(event.target.value) : null)} className="w-full cursor-pointer appearance-none rounded-xl border border-line bg-page px-3 py-2.5 text-xs text-heading focus:border-accent-fg focus:outline-none sm:text-sm"><option value="">All floors</option>{Array.from({ length: selectedLocationInfo.floors }, (_, index) => index + 1).map((floor) => <option key={floor} value={floor}>Floor {floor}</option>)}</select></div>}
           </div>
 
-          {filtersActive && <div className="flex flex-wrap items-center gap-2 pt-1 text-xs"><span className="text-[11px] font-semibold text-zinc-500">Active filters:</span>{selectedCategory !== 'All Items' && <span className="rounded-full border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-zinc-200">{selectedCategory}</span>}{selectedStatus !== 'All' && <span className="rounded-full border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-zinc-200">Status: {selectedStatus}</span>}{selectedLocationInfo && <span className="rounded-full border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-zinc-200">Loc: {selectedLocationInfo.name}{selectedFloor ? ` · Floor ${selectedFloor}` : ''}</span>}{searchDraft.trim() && <span className="rounded-full border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-zinc-200">Search: {searchDraft}</span>}<button type="button" onClick={clearFilters} className="ml-1 cursor-pointer font-semibold text-teal-400 hover:text-teal-300">Clear filters</button></div>}
+          {filtersActive && <div className="flex flex-wrap items-center gap-2 pt-1 text-xs"><span className="text-[11px] font-semibold text-muted">Active filters:</span>{selectedCategory !== 'All Items' && <span className="rounded-full border border-line-strong bg-surface-2 px-2.5 py-1 text-heading">{selectedCategory}</span>}{selectedStatus !== 'All' && <span className="rounded-full border border-line-strong bg-surface-2 px-2.5 py-1 text-heading">Status: {selectedStatus}</span>}{selectedLocationInfo && <span className="rounded-full border border-line-strong bg-surface-2 px-2.5 py-1 text-heading">Loc: {selectedLocationInfo.name}{selectedFloor ? ` · Floor ${selectedFloor}` : ''}</span>}{searchDraft.trim() && <span className="rounded-full border border-line-strong bg-surface-2 px-2.5 py-1 text-heading">Search: {searchDraft}</span>}<button type="button" onClick={clearFilters} className="ml-1 cursor-pointer font-semibold text-accent-fg hover:text-accent-fg">Clear filters</button></div>}
         </motion.div>
 
         {loading ? (
@@ -234,18 +234,18 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               {Array.from({ length: 6 }, (_, index) => (
                 <div
                   key={index}
-                  className="flex h-[340px] flex-col overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface-2)] animate-pulse"
+                  className="flex h-[340px] flex-col overflow-hidden rounded-card border border-line bg-surface-2 animate-pulse"
                 >
-                  <div className="h-44 w-full bg-[var(--color-surface-2)]/90" />
+                  <div className="h-44 w-full bg-surface-2/90" />
                   <div className="flex flex-1 flex-col justify-between p-5">
                     <div className="space-y-2.5">
-                      <div className="h-4 w-3/4 rounded bg-zinc-800" />
-                      <div className="h-3 w-full rounded bg-zinc-800/70" />
-                      <div className="h-3 w-2/3 rounded bg-zinc-800/70" />
+                      <div className="h-4 w-3/4 rounded bg-surface-2" />
+                      <div className="h-3 w-full rounded bg-surface-2/70" />
+                      <div className="h-3 w-2/3 rounded bg-surface-2/70" />
                     </div>
-                    <div className="space-y-2 border-t border-[var(--color-line)] pt-3">
-                      <div className="h-3 w-1/2 rounded bg-zinc-800/70" />
-                      <div className="h-8 w-full rounded-xl bg-zinc-800" />
+                    <div className="space-y-2 border-t border-line pt-3">
+                      <div className="h-3 w-1/2 rounded bg-surface-2/70" />
+                      <div className="h-8 w-full rounded-xl bg-surface-2" />
                     </div>
                   </div>
                 </div>
@@ -253,18 +253,18 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             </div>
           </div>
         ) : error ? (
-          <div role="alert" className="space-y-3 rounded-[var(--radius-card)] border border-rose-500/30 bg-rose-950/25 p-8 py-14 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-rose-950/80 text-rose-400 border border-rose-500/30">
+          <div role="alert" className="space-y-3 rounded-card border border-danger/30 bg-danger/10 p-8 py-14 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-danger/10 text-danger border border-danger/30">
               <AlertTriangle size={22} />
             </div>
-            <h3 className="text-base font-bold text-white">Unable to load campus items</h3>
-            <p className="mx-auto max-w-md text-xs text-rose-200/85 leading-relaxed">{error}</p>
+            <h3 className="text-base font-bold text-heading">Unable to load campus items</h3>
+            <p className="mx-auto max-w-md text-xs text-danger/85 leading-relaxed">{error}</p>
             {onRetry && (
               <div className="flex justify-center pt-1">
                 <button
                   type="button"
                   onClick={onRetry}
-                  className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-control)] border border-[var(--color-line)] bg-[var(--color-surface-2)] px-4 text-xs font-semibold text-[var(--color-heading)] transition-colors hover:border-white/20 hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-control border border-line bg-surface-2 px-4 text-xs font-semibold text-heading transition-colors hover:border-line-strong hover:bg-surface/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg-fg"
                 >
                   <RefreshCw size={14} />
                   Retry
@@ -273,33 +273,33 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             )}
           </div>
         ) : items.length === 0 ? (
-          <div className="space-y-3 rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface-2)]/40 p-8 py-16 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-zinc-800 text-zinc-400">
+          <div className="space-y-3 rounded-card border border-line bg-surface-2/40 p-8 py-16 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-surface-2 text-muted">
               <Inbox size={22} />
             </div>
-            <h3 className="text-base font-bold text-white">No campus items reported yet</h3>
-            <p className="mx-auto max-w-md text-xs text-zinc-400 leading-relaxed">
+            <h3 className="text-base font-bold text-heading">No campus items reported yet</h3>
+            <p className="mx-auto max-w-md text-xs text-muted leading-relaxed">
               Active lost and found items on campus will appear here once submitted and published.
             </p>
             <div className="flex justify-center pt-1">
               <button
                 type="button"
                 onClick={() => onNavigateToReport(selectedLocation || undefined, selectedFloor ?? selectedLocationInfo?.floor)}
-                className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-[var(--radius-control)] bg-teal-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-teal-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-control bg-accent px-4 text-xs font-semibold text-accent-ink transition-colors hover:bg-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg"
               >
                 Report a lost or found item
               </button>
             </div>
           </div>
-        ) : filteredItems.length === 0 ? <div className="space-y-3 rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-surface-2)]/40 p-8 py-16 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-zinc-800 text-zinc-500"><Search size={22} /></div>
-          <h3 className="text-base font-bold text-white">No items match these filters</h3>
-          <div className="flex flex-wrap justify-center gap-3"><button type="button" onClick={clearFilters} className="inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-[var(--color-line)] bg-[var(--color-surface-2)] px-4 text-xs font-semibold text-[var(--color-heading)] transition-colors hover:border-white/20 hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Clear filters</button><button type="button" onClick={() => onNavigateToReport(selectedLocation || undefined, selectedFloor ?? selectedLocationInfo?.floor)} className="inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] bg-teal-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-teal-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Report a lost item here</button></div>
+        ) : filteredItems.length === 0 ? <div className="space-y-3 rounded-card border border-line bg-surface-2/40 p-8 py-16 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-surface-2 text-muted"><Search size={22} /></div>
+          <h3 className="text-base font-bold text-heading">No items match these filters</h3>
+          <div className="flex flex-wrap justify-center gap-3"><button type="button" onClick={clearFilters} className="inline-flex min-h-10 items-center justify-center rounded-control border border-line bg-surface-2 px-4 text-xs font-semibold text-heading transition-colors hover:border-line-strong hover:bg-surface-2/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg">Clear filters</button><button type="button" onClick={() => onNavigateToReport(selectedLocation || undefined, selectedFloor ?? selectedLocationInfo?.floor)} className="inline-flex min-h-10 items-center justify-center rounded-control bg-accent px-4 text-xs font-semibold text-accent-ink transition-colors hover:bg-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg">Report a lost item here</button></div>
         </div> : <>
           <motion.div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-80px' }}>
             <AnimatePresence mode="popLayout" initial={false}>{filteredItems.slice(0, visibleCount).map((item) => <motion.div key={item.id} layout={!reduceMotion} initial={reduceMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: 8 }} transition={{ duration: reduceMotion ? 0 : 0.35, ease: [0.22, 1, 0.36, 1] }}><ItemCard item={item} onViewDetails={onOpenItem} /></motion.div>)}</AnimatePresence>
           </motion.div>
-          {filteredItems.length > visibleCount && <div className="flex justify-center"><button type="button" onClick={() => setVisibleCount((count) => count + 12)} className="inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-[var(--color-line)] bg-[var(--color-surface-2)] px-5 text-sm font-semibold text-[var(--color-heading)] transition-colors hover:border-white/20 hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Load more</button></div>}
+          {filteredItems.length > visibleCount && <div className="flex justify-center"><button type="button" onClick={() => setVisibleCount((count) => count + 12)} className="inline-flex min-h-10 items-center justify-center rounded-control border border-line bg-surface-2 px-5 text-sm font-semibold text-heading transition-colors hover:border-line-strong hover:bg-surface/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-fg-fg">Load more</button></div>}
         </>}
       </div>
     </div>

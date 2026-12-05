@@ -634,7 +634,7 @@ export default function App() {
     <div className={`min-h-screen ${currentView === 'student' && studentScreen === 'dashboard' ? 'bg-transparent' : 'bg-page'} text-body flex flex-col font-sans selection:bg-primary-to selection:text-white`}>
       {currentView === 'student' ? (
         /* STUDENT VIEW (Pillar 3 & 4 & 5) */
-        <div className="flex flex-col min-h-screen pb-24 md:pb-0">
+        <div className="flex flex-col min-h-screen pb-24 md:pb-0 app-theme bg-page text-body">
           <StudentHeader
             currentScreen={studentScreen}
             onNavigate={(screen) => {
