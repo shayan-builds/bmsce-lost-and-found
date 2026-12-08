@@ -1,103 +1,178 @@
-import React from 'react'
-import { Item } from '../../types'
-import CategoryBadge from '../common/CategoryBadge'
-import StatusBadge from '../common/StatusBadge'
-import { MapPin, Clock, ShieldCheck, Eye, ArrowRight, Image as ImageIcon } from 'lucide-react'
+import React from "react"
+import type { Item, ItemStatus } from "../../types"
+import StatusBadge from "../common/StatusBadge"
+import { CATEGORIES } from "./HeroSection"
+import {
+  MapPin,
+  Clock,
+  ClipboardList,
+  ArrowRight,
+  ImageOff,
+} from "lucide-react"
 
 export interface ItemCardProps {
   item: Item
   onViewDetails: (item: Item) => void
 }
 
-export const ItemCard: React.FC<ItemCardProps> = ({ item, onViewDetails }) => {
-  const [imageError, setImageError] = React.useState(false)
-  const hasImage = Boolean(item.image) && !imageError
+const rasterImagePath = /\.(?:avif|bmp|gif|jpe?g|png|tiff?|webp)$/i
+const rasterDataImage =
+  /^data:image\/(?:avif|bmp|gif|jpe?g|png|tiff?|webp)(?:;|,)/i
 
-  const handleImageError = () => {
-    setImageError(true)
+function isRasterImageSource(src?: string) {
+  if (!src) return false
+  if (src.startsWith("data:")) return rasterDataImage.test(src)
+  const path = src.split(/[?#]/, 1)[0]
+  return rasterImagePath.test(path)
+}
+
+const statusDotTone: Record<ItemStatus, string> = {
+  Lost: "bg-warning",
+  Found: "bg-accent",
+  "In Vault": "bg-info",
+  Claimed: "bg-accent",
+  Disposed: "bg-neutral",
+  Pending: "bg-warning",
+}
+
+export const ItemCard: React.FC<ItemCardProps> = ({ item, onViewDetails }) => {
+  const [imageCheck, setImageCheck] = React.useState<{
+    src: string
+    valid: boolean
+  } | null>(null)
+  const imageSource = item.image
+  const rasterSource = isRasterImageSource(imageSource)
+  const imageValid = Boolean(
+    imageSource && imageCheck?.src === imageSource && imageCheck.valid,
+  )
+  const imageRejected = Boolean(
+    imageSource && imageCheck?.src === imageSource && !imageCheck.valid,
+  )
+  const categoryInfo = CATEGORIES.find(
+    (category) => category.code === item.categoryCode,
+  )
+  const categoryLabel = categoryInfo?.label ?? `Cat ${item.categoryCode}`
+  const friendlyCategory =
+    categoryLabel.split(":").slice(1).join(":").trim() || categoryLabel
+  const shortReference = `LF-${item.id.slice(0, 6).toUpperCase()}`
+
+  const handleImageLoad = (event: React.SyntheticEvent<HTMLImageElement>) => {
+    const image = event.currentTarget
+    const source = image.getAttribute("src") ?? imageSource
+    const valid =
+      source === imageSource &&
+      image.naturalWidth >= 48 &&
+      image.naturalHeight >= 48
+    if (source) setImageCheck({ src: source, valid })
+  }
+
+  const handleImageError = (event: React.SyntheticEvent<HTMLImageElement>) => {
+    const source = event.currentTarget.getAttribute("src") ?? imageSource
+    if (source) setImageCheck({ src: source, valid: false })
   }
 
   return (
-    <article
-      className="group relative flex flex-col justify-between overflow-hidden rounded-card border border-line bg-surface shadow-card transition-all duration-200 ease-out hover:-translate-y-[2px] hover:shadow-raised hover:border-line-strong focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-fg/45 focus-visible:ring-offset-[2px] focus-visible:ring-offset-surface"
-    >
-      {/* Top Image Preview & Status Overlays */}
-      <div className="relative h-48 w-full overflow-hidden rounded-t-[calc(var(--radius-card)-1px)]">
-        {hasImage ? (
+    <article className="item-card group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-card border border-line bg-surface shadow-card transition-[transform,box-shadow,border-color] duration-200 ease-ui hover:-translate-y-1 hover:border-line-strong hover:shadow-raised active:translate-y-0 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent-fg/60 has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-page">
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-2">
+        {rasterSource && !imageRejected && imageSource ? (
           <img
-            src={item.image}
+            src={imageSource}
             alt=""
+            onLoad={handleImageLoad}
             onError={handleImageError}
-            className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300 ease-out"
+            className={`h-full w-full object-cover transition-transform duration-500 ease-ui group-hover:scale-[1.04] motion-reduce:transform-none motion-reduce:transition-none ${
+              imageValid ? "opacity-100" : "absolute inset-0 opacity-0"
+            }`}
             loading="lazy"
             decoding="async"
+            aria-hidden="true"
           />
-        ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center text-center bg-surface-2">
-            <ImageIcon size={24} className="mx-auto text-muted mb-2" />
-            <span className="text-[10px] font-semibold text-muted tracking-wider uppercase">
-              No image available
-            </span>
+        ) : null}
+        {!imageValid && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-surface-2 text-center">
+            <ImageOff size={24} className="text-muted" aria-hidden="true" />
+            <span className="text-xs text-muted">No photo provided</span>
           </div>
         )}
-        <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
-          <CategoryBadge categoryCode={item.categoryCode} size="sm" showLabel={false} />
-          <StatusBadge status={item.status} className="pointer-events-auto" />
-        </div>
 
-        {/* Item ID Tag */}
-        <div className="absolute bottom-3 left-3 pointer-events-none">
-          <span className="font-mono text-[10px] font-bold tracking-wider px-2 py-0.5 rounded bg-surface-2/80 text-muted border border-line">
-            {item.id}
+        <div className="pointer-events-none absolute left-3 right-3 top-3 flex items-center justify-between gap-2">
+          <span
+            aria-label={categoryLabel}
+            title={categoryLabel}
+            className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-line bg-surface/90 px-2.5 text-xs font-medium text-heading"
+          >
+            <span
+              className="h-1.5 w-1.5 rounded-full bg-accent"
+              aria-hidden="true"
+            />
+            {friendlyCategory}
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/90 px-2.5 py-1">
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${statusDotTone[item.status]}`}
+              aria-hidden="true"
+            />
+            <StatusBadge
+              status={item.status}
+              className="!border-0 !bg-transparent !px-0 !py-0"
+            />
           </span>
         </div>
       </div>
 
-      {/* Content Body */}
-      <div className="p-5 flex flex-col flex-1 justify-between gap-3 text-left">
+      <div className="flex flex-1 flex-col gap-3 p-5 text-left">
+        <span className="font-mono text-xs text-muted" title={item.id}>
+          {shortReference}
+        </span>
         <div>
-          <h3 className="text-sm font-bold text-heading group-hover:text-accent-fg transition-colors line-clamp-1">
+          <h3 className="line-clamp-2 text-base font-semibold text-heading transition-colors group-hover:text-accent-fg">
             {item.title}
           </h3>
           {item.description && (
-            <p className="text-xs text-muted line-clamp-2 mt-1.5 font-normal leading-relaxed">
+            <p className="mt-2 line-clamp-2 text-sm text-body">
               {item.description}
             </p>
           )}
         </div>
 
-        {/* Meta */}
-        <div className="pt-3 border-t border-line space-y-2 text-xs">
-          <div className="flex items-center gap-1.5 text-muted">
-            <MapPin size={13} className="shrink-0 text-muted" />
-            <span className="truncate">{item.location}</span>
+        <div className="space-y-2 border-t border-line pt-3 text-sm text-body">
+          <div className="flex min-w-0 items-center gap-2">
+            <MapPin
+              size={15}
+              className="shrink-0 text-muted"
+              aria-hidden="true"
+            />
+            <span className="truncate">
+              {item.location}
+              {item.floor ? ` · Floor ${item.floor}` : ""}
+            </span>
           </div>
-
-          <div className="flex items-center justify-between text-[10px] text-muted">
-            <span className="flex items-center gap-1">
-              <Clock size={12} className="text-muted" />
-              {item.date}
-            </span>
-            <span
-              className="inline-flex items-center gap-1 text-accent-fg/90 font-medium"
-              title="Reporter details protected by BMSCE Privacy Guard"
-            >
-              <ShieldCheck size={11} className="text-accent-fg" />
-              Privacy Guard
-            </span>
+          <div className="flex min-w-0 items-center gap-2 text-sm text-body">
+            <Clock
+              size={15}
+              className="shrink-0 text-muted"
+              aria-hidden="true"
+            />
+            <span className="truncate">{item.date}</span>
           </div>
         </div>
 
-        {/* Action Button */}
-        <div className="pt-1 mt-1">
+        <div className="mt-auto flex items-center justify-between gap-3 pt-1">
+          <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+            <ClipboardList size={14} aria-hidden="true" />
+            Campus report
+          </span>
           <button
             type="button"
             onClick={() => onViewDetails(item)}
-            className="w-full py-2 px-3 rounded-control border border-line bg-surface-2 text-body text-xs font-semibold flex items-center justify-center gap-2 transition-colors hover:bg-accent hover:text-accent-ink hover:border-accent-fg focus-visible:outline-none focus-visible:ring-[2px] focus-visible:ring-accent-fg/45 focus-visible:ring-offset-[2px] focus-visible:ring-offset-surface"
+            className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-accent-fg after:absolute after:inset-0 focus-visible:ring-2 focus-visible:ring-accent-fg/60 focus-visible:ring-offset-2 focus-visible:ring-offset-page"
           >
-            <Eye size={14} />
-            <span>View Details</span>
-            <ArrowRight size={13} className="transition-transform" />
+            View details
+            <ArrowRight
+              size={15}
+              className="transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none"
+              aria-hidden="true"
+            />
           </button>
         </div>
       </div>

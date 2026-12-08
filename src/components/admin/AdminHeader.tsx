@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react'
-import { User } from '../../types'
-import { Search, ShieldAlert, Clock, Bell, UserCheck } from 'lucide-react'
+import React from "react"
+import type { User } from "../../types"
+import { Search } from "lucide-react"
+import ThemeToggle from "../common/ThemeToggle"
 
 export interface AdminHeaderProps {
   title: string
@@ -14,60 +15,38 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   subtitle,
   user,
   onOpenSearch,
-}) => {
-  const [currentTime, setCurrentTime] = useState<string>('')
+}) => (
+  <header className="flex min-h-16 items-center justify-between gap-4 border-b border-line bg-page px-4 py-3 text-left sm:px-6 lg:px-8">
+    <div className="min-w-0">
+      <p className="text-xs font-medium text-accent-fg">
+        BMSCE Lost &amp; Found
+      </p>
+      <h1 className="truncate text-lg font-semibold leading-tight text-heading sm:text-xl">
+        {title}
+      </h1>
+      {subtitle && (
+        <p className="mt-1 hidden text-sm text-muted sm:block">{subtitle}</p>
+      )}
+    </div>
 
-  useEffect(() => {
-    const updateTime = () => {
-      const now = new Date()
-      setCurrentTime(
-        now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-      )
-    }
-    updateTime()
-    const timer = setInterval(updateTime, 1000)
-    return () => clearInterval(timer)
-  }, [])
-
-  return (
-    <header className="h-18 px-6 border-b border-zinc-800 bg-zinc-950/70 backdrop-blur-md flex items-center justify-between gap-4 text-left">
-      <div>
-        <h1 className="text-lg sm:text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
-          <span>{title}</span>
-          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-800 text-teal-300 border border-zinc-700">
-            PROCTOR CONSOLE
-          </span>
-        </h1>
-        {subtitle && <p className="text-xs text-zinc-400 mt-0.5">{subtitle}</p>}
+    <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+      {onOpenSearch && (
+        <button
+          type="button"
+          onClick={onOpenSearch}
+          aria-label="Search campus items"
+          title="Search campus items"
+          className="rounded-control border border-line bg-surface p-2.5 text-body transition-colors hover:bg-surface-2 hover:text-heading focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-fg"
+        >
+          <Search size={18} aria-hidden="true" />
+        </button>
+      )}
+      <ThemeToggle />
+      <div className="max-w-40 truncate rounded-control border border-line bg-surface px-3 py-2 text-sm font-medium text-heading sm:max-w-56">
+        {user.name}
       </div>
-
-      <div className="flex items-center gap-3">
-        {/* Live System Time */}
-        <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-300">
-          <Clock size={13} className="text-teal-400" />
-          <span>{currentTime || '02:25:30'}</span>
-        </div>
-
-        {/* Global Search Button */}
-        {onOpenSearch && (
-          <button
-            type="button"
-            onClick={onOpenSearch}
-            className="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-white transition-colors cursor-pointer"
-            title="Search campus database"
-          >
-            <Search size={16} />
-          </button>
-        )}
-
-        {/* Proctor Badge */}
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-indigo-950/60 border border-indigo-500/30 text-indigo-300 text-xs font-medium">
-          <UserCheck size={14} className="text-indigo-400" />
-          <span className="font-bold">{user.name}</span>
-        </div>
-      </div>
-    </header>
-  )
-}
+    </div>
+  </header>
+)
 
 export default AdminHeader

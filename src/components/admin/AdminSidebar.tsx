@@ -1,19 +1,18 @@
-import React from 'react'
-import { AdminScreen, User } from '../../types'
-import Brand from '../common/Brand'
+import React from "react"
+import type { AdminScreen, User } from "../../types"
+import Brand from "../common/Brand"
 import {
-  LayoutDashboard,
+  ArrowLeft,
+  BarChart3,
   ClipboardList,
   FileCheck2,
-  Vault,
-  Trash2,
   FileText,
-  BarChart3,
-  ArrowLeft,
-  ShieldAlert,
-  ShieldCheck,
+  LayoutDashboard,
   LogOut,
-} from 'lucide-react'
+  ShieldCheck,
+  Trash2,
+  Vault,
+} from "lucide-react"
 
 export interface AdminSidebarProps {
   currentScreen: AdminScreen
@@ -31,74 +30,57 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   onBackToStudent,
   onLogout,
   user,
-  pendingClaimsCount = 3,
-  overdueDisposalsCount = 2,
+  pendingClaimsCount = 0,
+  overdueDisposalsCount = 0,
 }) => {
   const menuItems = [
+    { id: "overview" as AdminScreen, label: "Overview", icon: LayoutDashboard },
     {
-      id: 'overview' as AdminScreen,
-      label: 'Security Overview',
-      icon: LayoutDashboard,
-      badge: null,
-    },
-    {
-      id: 'queue' as AdminScreen,
-      label: 'Verification Queue',
+      id: "queue" as AdminScreen,
+      label: "Claim verification",
       icon: ClipboardList,
-      badge: pendingClaimsCount > 0 ? `${pendingClaimsCount} Pending` : null,
-      badgeColor: 'bg-amber-950 text-amber-300 border-amber-500/40',
+      badge: pendingClaimsCount > 0 ? pendingClaimsCount : undefined,
     },
     {
-      id: 'item-reports' as AdminScreen,
-      label: 'Item Reports',
+      id: "item-reports" as AdminScreen,
+      label: "Item reports",
       icon: FileCheck2,
-      badge: null,
     },
+    { id: "vault" as AdminScreen, label: "Vault and storage", icon: Vault },
     {
-      id: 'vault' as AdminScreen,
-      label: 'Vault & Physical Storage',
-      icon: Vault,
-      badge: '26 Stored',
-      badgeColor: 'bg-blue-950 text-blue-300 border-blue-500/40',
-    },
-    {
-      id: 'disposal' as AdminScreen,
-      label: 'Disposal Schedule',
+      id: "disposal" as AdminScreen,
+      label: "Disposal schedule",
       icon: Trash2,
-      badge: overdueDisposalsCount > 0 ? `${overdueDisposalsCount} Alerts` : null,
-      badgeColor: 'bg-rose-950 text-rose-300 border-rose-500/40',
+      badge: overdueDisposalsCount > 0 ? overdueDisposalsCount : undefined,
+      alert: true,
     },
+    { id: "audit" as AdminScreen, label: "Audit logs", icon: FileText },
     {
-      id: 'audit' as AdminScreen,
-      label: 'Staff Audit Logs',
-      icon: FileText,
-      badge: null,
-    },
-    {
-      id: 'analytics' as AdminScreen,
-      label: 'Recovery Analytics',
+      id: "analytics" as AdminScreen,
+      label: "Recovery analytics",
       icon: BarChart3,
-      badge: null,
     },
   ]
 
   return (
-    <aside className="w-68 shrink-0 bg-zinc-950 border-r border-zinc-800 flex flex-col justify-between min-h-screen text-left">
-      <div>
-        {/* Brand Header */}
-        <div className="p-5 border-b border-zinc-800">
-          <Brand subtitle="Chief Proctor & Security Admin" />
-          <div className="mt-3 px-2.5 py-1 rounded-lg bg-indigo-950/80 border border-indigo-500/30 text-[11px] font-bold text-indigo-300 flex items-center justify-between">
-            <span className="flex items-center gap-1.5">
-              <ShieldAlert size={12} className="text-indigo-400" />
-              ADMIN PRIVILEGES
-            </span>
-            <span className="font-mono text-[10px]">AUTH_OK</span>
+    <aside className="flex w-full shrink-0 flex-col border-b border-line bg-page text-left lg:min-h-screen lg:w-68 lg:justify-between lg:border-b-0 lg:border-r">
+      <div className="min-w-0">
+        <div className="flex items-center justify-between gap-4 border-b border-line px-4 py-3 sm:px-5 lg:block lg:p-5">
+          <Brand subtitle="Admin workspace" />
+          <div className="hidden items-center gap-2 rounded-control border border-line bg-surface px-2.5 py-1.5 text-xs text-body lg:mt-4 lg:inline-flex">
+            <ShieldCheck
+              size={14}
+              className="text-accent-fg"
+              aria-hidden="true"
+            />
+            Administrator access
           </div>
         </div>
 
-        {/* Navigation Menu */}
-        <nav className="p-3 space-y-1">
+        <nav
+          aria-label="Admin navigation"
+          className="flex gap-1 overflow-x-auto p-2 lg:flex-col lg:overflow-visible lg:p-3"
+        >
           {menuItems.map((item) => {
             const Icon = item.icon
             const isActive = currentScreen === item.id
@@ -108,19 +90,28 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => onNavigate(item.id)}
-                className={`w-full px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between transition-all cursor-pointer ${
+                aria-current={isActive ? "page" : undefined}
+                className={`flex min-h-10 w-max shrink-0 items-center justify-between gap-3 rounded-control border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-fg lg:w-full ${
                   isActive
-                    ? 'bg-zinc-800 text-white shadow-sm border border-zinc-700/80'
-                    : 'text-zinc-400 hover:text-white hover:bg-zinc-900'
+                    ? "border-line-strong bg-surface-2 text-heading"
+                    : "border-transparent text-body hover:border-line hover:bg-surface hover:text-heading"
                 }`}
               >
-                <div className="flex items-center gap-2.5 truncate">
-                  <Icon size={16} className={isActive ? 'text-teal-400' : 'text-zinc-500'} />
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <Icon
+                    size={18}
+                    aria-hidden="true"
+                    className={isActive ? "text-accent-fg" : "text-muted"}
+                  />
                   <span className="truncate">{item.label}</span>
-                </div>
-                {item.badge && (
+                </span>
+                {item.badge !== undefined && (
                   <span
-                    className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border ${item.badgeColor || 'bg-zinc-800 text-zinc-300'}`}
+                    className={`rounded-chip border px-2 py-0.5 text-xs font-medium tabular-nums ${
+                      item.alert
+                        ? "border-danger/30 bg-danger/10 text-danger"
+                        : "border-line bg-surface-2 text-body"
+                    }`}
                   >
                     {item.badge}
                   </span>
@@ -131,31 +122,31 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         </nav>
       </div>
 
-      {/* Footer & User Profile */}
-      <div className="p-4 border-t border-zinc-800/80 space-y-3">
-        {/* Switch back to Student View */}
+      <div className="flex items-center gap-2 border-t border-line p-3 lg:block lg:space-y-3 lg:p-4">
         <button
           type="button"
           onClick={onBackToStudent}
-          className="w-full px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-850 border border-zinc-800 text-xs font-semibold text-zinc-300 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
+          className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-control border border-line bg-surface px-3 py-2 text-sm font-medium text-body transition-colors hover:bg-surface-2 hover:text-heading focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-fg lg:w-full"
         >
-          <ArrowLeft size={14} className="text-teal-400" />
-          <span>Switch to Student View</span>
+          <ArrowLeft size={16} className="text-accent-fg" aria-hidden="true" />
+          <span>Student view</span>
         </button>
 
-        {/* Staff Profile Card */}
-        <div className="p-3 rounded-xl bg-zinc-900/60 border border-zinc-800 flex items-center justify-between text-xs">
+        <div className="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-card border border-line bg-surface px-3 py-2.5 text-sm lg:p-3">
           <div className="min-w-0">
-            <p className="font-bold text-zinc-200 truncate">{user.name}</p>
-            <p className="text-[10px] text-zinc-500 font-mono truncate">{user.staffId || 'BMS-STAFF-019'}</p>
+            <p className="truncate font-medium text-heading">{user.name}</p>
+            {user.staffId && (
+              <p className="truncate text-xs text-muted">{user.staffId}</p>
+            )}
           </div>
           <button
             type="button"
             onClick={onLogout}
+            aria-label="Sign out"
             title="Sign out"
-            className="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-zinc-800 transition-colors"
+            className="rounded-control p-2 text-muted transition-colors hover:bg-surface-2 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-fg"
           >
-            <LogOut size={15} />
+            <LogOut size={16} aria-hidden="true" />
           </button>
         </div>
       </div>

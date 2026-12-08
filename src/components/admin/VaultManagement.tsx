@@ -1,10 +1,17 @@
-import React, { useEffect, useState } from 'react'
-import { VaultRecord, Item } from '../../types'
-import type { ApprovedVaultClaim } from '../../lib/vault'
-import CategoryBadge from '../common/CategoryBadge'
-import Button from '../common/Button'
-import Modal from '../common/Modal'
-import QRModal from '../common/QRModal'
+import React, { useEffect, useState } from "react"
+
+import { VaultRecord, Item } from "../../types"
+
+import type { ApprovedVaultClaim } from "../../lib/vault"
+
+import CategoryBadge from "../common/CategoryBadge"
+
+import Button from "../common/Button"
+
+import Modal from "../common/Modal"
+
+import QRModal from "../common/QRModal"
+
 import {
   Vault,
   QrCode,
@@ -13,55 +20,98 @@ import {
   RefreshCw,
   AlertTriangle,
   Pencil,
-} from 'lucide-react'
+} from "lucide-react"
 
 export interface VaultManagementProps {
   vaultRecords: VaultRecord[]
+
   items: Item[]
+
   loading?: boolean
+
   error?: string | null
+
   onRetry?: () => void
+
   onLoadApprovedClaim: (itemId: string) => Promise<ApprovedVaultClaim>
-  onAssignStorage: (itemId: string, vaultId: string, shelf: string, bin: string) => Promise<void>
+
+  onAssignStorage: (
+    itemId: string,
+    vaultId: string,
+    shelf: string,
+    bin: string,
+  ) => Promise<void>
+
   onCompleteCheckout: (
     itemId: string,
+
     claimantId: string,
+
     confirmed: boolean,
   ) => Promise<void>
 }
 
 export const VaultManagement: React.FC<VaultManagementProps> = ({
   vaultRecords,
+
   items,
+
   loading = false,
+
   error = null,
+
   onRetry,
+
   onLoadApprovedClaim,
+
   onAssignStorage,
+
   onCompleteCheckout,
 }) => {
   const eligibleItems = items.filter(
-    (i) => i.status === 'Found' || i.status === 'Lost' || i.status === 'In Vault',
+    (i) =>
+      i.status === "Found" || i.status === "Lost" || i.status === "In Vault",
   )
+
   const itemById = new Map(items.map((item) => [item.id, item]))
 
   const [activeQRRecord, setActiveQRRecord] = useState<VaultRecord | null>(null)
+
   const [assignModalOpen, setAssignModalOpen] = useState(false)
-  const [selectedItemId, setSelectedItemId] = useState(eligibleItems[0]?.id || '')
-  const [vaultId, setVaultId] = useState('V1-ELECTRONICS')
-  const [shelf, setShelf] = useState('Shelf B-1')
-  const [bin, setBin] = useState('Bin #15')
+
+  const [selectedItemId, setSelectedItemId] = useState(
+    eligibleItems[0]?.id || "",
+  )
+
+  const [vaultId, setVaultId] = useState("V1-ELECTRONICS")
+
+  const [shelf, setShelf] = useState("Shelf B-1")
+
+  const [bin, setBin] = useState("Bin #15")
+
   const [assignSubmitting, setAssignSubmitting] = useState(false)
+
   const [assignError, setAssignError] = useState<string | null>(null)
 
   // Checkout modal
+
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false)
-  const [activeCheckoutRecord, setActiveCheckoutRecord] = useState<VaultRecord | null>(null)
+
+  const [activeCheckoutRecord, setActiveCheckoutRecord] =
+    useState<VaultRecord | null>(null)
+
   const [approvedClaimLoading, setApprovedClaimLoading] = useState(false)
-  const [approvedClaim, setApprovedClaim] = useState<ApprovedVaultClaim | null>(null)
-  const [claimantIdInput, setClaimantIdInput] = useState('')
+
+  const [approvedClaim, setApprovedClaim] = useState<ApprovedVaultClaim | null>(
+    null,
+  )
+
+  const [claimantIdInput, setClaimantIdInput] = useState("")
+
   const [claimantIdConfirmed, setClaimantIdConfirmed] = useState(false)
+
   const [checkoutSubmitting, setCheckoutSubmitting] = useState(false)
+
   const [checkoutError, setCheckoutError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -72,32 +122,48 @@ export const VaultManagement: React.FC<VaultManagementProps> = ({
 
   const openAssignModal = (record?: VaultRecord) => {
     setAssignError(null)
+
     if (record) {
       setSelectedItemId(record.itemId)
-      setVaultId(record.vaultId || 'V1-ELECTRONICS')
-      setShelf(record.shelf || 'Shelf B-1')
-      setBin(record.bin || 'Bin #15')
+
+      setVaultId(record.vaultId || "V1-ELECTRONICS")
+
+      setShelf(record.shelf || "Shelf B-1")
+
+      setBin(record.bin || "Bin #15")
     } else {
-      setSelectedItemId(eligibleItems[0]?.id || '')
-      setVaultId('V1-ELECTRONICS')
-      setShelf('Shelf B-1')
-      setBin('Bin #15')
+      setSelectedItemId(eligibleItems[0]?.id || "")
+
+      setVaultId("V1-ELECTRONICS")
+
+      setShelf("Shelf B-1")
+
+      setBin("Bin #15")
     }
+
     setAssignModalOpen(true)
   }
 
   const openCheckoutModal = async (record: VaultRecord) => {
     setActiveCheckoutRecord(record)
+
     setApprovedClaim(null)
-    setClaimantIdInput('')
+
+    setClaimantIdInput("")
+
     setClaimantIdConfirmed(false)
+
     setCheckoutError(null)
+
     setApprovedClaimLoading(true)
+
     setCheckoutModalOpen(true)
 
     try {
       const claim = await onLoadApprovedClaim(record.itemId)
+
       setApprovedClaim(claim)
+
       if (claim.approvedCount === 1 && claim.claimantId) {
         setClaimantIdInput(claim.claimantId)
       }
@@ -105,7 +171,7 @@ export const VaultManagement: React.FC<VaultManagementProps> = ({
       setCheckoutError(
         err instanceof Error
           ? err.message
-          : 'Could not verify approved claims for this item.',
+          : "Could not verify approved claims for this item.",
       )
     } finally {
       setApprovedClaimLoading(false)
@@ -114,6 +180,7 @@ export const VaultManagement: React.FC<VaultManagementProps> = ({
 
   const handleCheckoutSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+
     if (
       !activeCheckoutRecord ||
       !approvedClaim ||
@@ -126,34 +193,48 @@ export const VaultManagement: React.FC<VaultManagementProps> = ({
     }
 
     const trimmedClaimantId = claimantIdInput.trim()
+
     if (!trimmedClaimantId) {
-      setCheckoutError('Receiving student claimant ID is required.')
+      setCheckoutError("Receiving student claimant ID is required.")
+
       return
     }
 
     if (trimmedClaimantId !== approvedClaim.claimantId) {
       setCheckoutError(
-        'Checkout blocked: entered claimant ID does not match the approved claim claimant.',
+        "Checkout blocked: entered claimant ID does not match the approved claim claimant.",
       )
+
       return
     }
 
     setCheckoutSubmitting(true)
+
     setCheckoutError(null)
+
     try {
       await onCompleteCheckout(
         activeCheckoutRecord.itemId,
+
         trimmedClaimantId,
+
         true,
       )
+
       setCheckoutModalOpen(false)
+
       setActiveCheckoutRecord(null)
+
       setApprovedClaim(null)
-      setClaimantIdInput('')
+
+      setClaimantIdInput("")
+
       setClaimantIdConfirmed(false)
     } catch (err) {
       setCheckoutError(
-        err instanceof Error ? err.message : 'Could not complete vault checkout.',
+        err instanceof Error
+          ? err.message
+          : "Could not complete vault checkout.",
       )
     } finally {
       setCheckoutSubmitting(false)
@@ -162,40 +243,56 @@ export const VaultManagement: React.FC<VaultManagementProps> = ({
 
   const handleAssignSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+
     if (!selectedItemId || assignSubmitting) return
 
     setAssignSubmitting(true)
+
     setAssignError(null)
+
     try {
       await onAssignStorage(selectedItemId, vaultId, shelf, bin)
+
       setAssignModalOpen(false)
     } catch (err) {
       setAssignError(
-        err instanceof Error ? err.message : 'Could not assign vault storage location.',
+        err instanceof Error
+          ? err.message
+          : "Could not assign vault storage location.",
       )
     } finally {
       setAssignSubmitting(false)
     }
   }
 
-  const activeRecords = vaultRecords.filter((r) => r.status !== 'Handed Over')
-  const v1Count = activeRecords.filter((r) => r.vaultId === 'V1-ELECTRONICS').length
-  const v2Count = activeRecords.filter((r) => r.vaultId === 'V2-DOCUMENTS').length
-  const v3Count = activeRecords.filter((r) => r.vaultId === 'V3-PERISHABLES').length
+  const activeRecords = vaultRecords.filter((r) => r.status !== "Handed Over")
+
+  const v1Count = activeRecords.filter(
+    (r) => r.vaultId === "V1-ELECTRONICS",
+  ).length
+
+  const v2Count = activeRecords.filter(
+    (r) => r.vaultId === "V2-DOCUMENTS",
+  ).length
+
+  const v3Count = activeRecords.filter(
+    (r) => r.vaultId === "V3-PERISHABLES",
+  ).length
 
   return (
-    <div className="p-6 sm:p-8 space-y-6 text-left">
+    <div className="mx-auto w-full max-w-[1440px] space-y-6 p-4 text-left sm:p-6 lg:p-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-zinc-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-line">
         <div>
-          <span className="text-[11px] font-bold tracking-widest text-teal-400 uppercase">
-            Campus Physical Custody
+          <span className="text-sm font-medium text-accent-fg">
+            Campus storage
           </span>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight mt-0.5">
-            Admin Vault &amp; Physical Storage Units
+          <h2 className="text-xl sm:text-2xl font-semibold text-heading tracking-tight mt-0.5">
+            Vault and storage
           </h2>
-          <p className="text-xs text-zinc-400 mt-1">
-            Track shelf bins, print barcode tags, and record checkout handovers for secured belongings.
+          <p className="text-xs text-muted mt-1">
+            Track shelf bins, print barcode tags, and record checkout handovers
+            for secured belongings.
           </p>
         </div>
 
@@ -225,15 +322,15 @@ export const VaultManagement: React.FC<VaultManagementProps> = ({
       {error && (
         <div
           role="alert"
-          className="p-4 rounded-2xl bg-rose-950/50 border border-rose-500/40 text-rose-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          className="p-4 rounded-2xl bg-danger/10 border border-danger/30 text-danger text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
           <div className="flex items-start gap-2.5">
-            <AlertTriangle size={18} className="text-rose-400 shrink-0 mt-0.5" />
+            <AlertTriangle size={18} className="text-danger shrink-0 mt-0.5" />
             <div>
-              <strong className="font-semibold text-rose-300 block">
+              <strong className="font-semibold text-danger block">
                 Could not load Supabase vault inventory
               </strong>
-              <p className="mt-0.5 text-rose-200/90 leading-relaxed">{error}</p>
+              <p className="mt-0.5 text-danger/90 leading-relaxed">{error}</p>
             </div>
           </div>
           {onRetry && (
@@ -246,45 +343,52 @@ export const VaultManagement: React.FC<VaultManagementProps> = ({
 
       {/* Storage Units Grid Overview */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-4 rounded-2xl bg-zinc-900/80 border border-zinc-800 flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-surface border border-line flex items-center justify-between">
           <div>
-            <span className="text-[10px] font-mono text-indigo-400 font-bold uppercase tracking-wider block">
-              Vault Unit 01
-            </span>
-            <strong className="text-base text-white">V1-ELECTRONICS</strong>
-            <p className="text-xs text-zinc-500 mt-0.5">{v1Count} Active Item{v1Count === 1 ? '' : 's'} · Safe Lock Active</p>
+            <span className="text-xs text-accent-fg block">Vault Unit 01</span>
+            <strong className="text-base text-heading">V1-ELECTRONICS</strong>
+            <p className="text-xs text-muted mt-0.5">
+              {v1Count} Active Item{v1Count === 1 ? "" : "s"}{" "}
+            </p>
           </div>
-          <Vault size={26} className="text-indigo-400" />
+          <Vault size={22} className="text-muted" />
         </div>
 
-        <div className="p-4 rounded-2xl bg-zinc-900/80 border border-zinc-800 flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-surface border border-line flex items-center justify-between">
           <div>
-            <span className="text-[10px] font-mono text-teal-400 font-bold uppercase tracking-wider block">
+            <span className="text-[10px] font-mono text-accent-fg font-medium block">
               Vault Unit 02
             </span>
-            <strong className="text-base text-white">V2-DOCUMENTS &amp; CARDS</strong>
-            <p className="text-xs text-zinc-500 mt-0.5">{v2Count} Active Item{v2Count === 1 ? '' : 's'} · Tamper Proof</p>
+            <strong className="text-base text-heading">
+              V2-DOCUMENTS &amp; CARDS
+            </strong>
+            <p className="text-xs text-muted mt-0.5">
+              {v2Count} Active Item{v2Count === 1 ? "" : "s"}
+            </p>
           </div>
-          <Vault size={26} className="text-teal-400" />
+          <Vault size={26} className="text-accent-fg" />
         </div>
 
-        <div className="p-4 rounded-2xl bg-zinc-900/80 border border-zinc-800 flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-surface border border-line flex items-center justify-between">
           <div>
-            <span className="text-[10px] font-mono text-purple-400 font-bold uppercase tracking-wider block">
-              Vault Unit 03
-            </span>
-            <strong className="text-base text-white">V3-COLD STORAGE / BIO</strong>
-            <p className="text-xs text-zinc-500 mt-0.5">{v3Count} Active Item{v3Count === 1 ? '' : 's'} · 24h Disposal Tracking</p>
+            <span className="text-xs text-accent-fg block">Vault Unit 03</span>
+            <strong className="text-base text-heading">
+              V3-COLD STORAGE / BIO
+            </strong>
+            <p className="text-xs text-muted mt-0.5">
+              {v3Count} Active Item{v3Count === 1 ? "" : "s"} · 24h Disposal
+              Tracking
+            </p>
           </div>
-          <Vault size={26} className="text-purple-400" />
+          <Vault size={22} className="text-muted" />
         </div>
       </div>
 
       {/* Vault Inventory Table */}
-      <div className="bg-zinc-900/80 border border-zinc-800 rounded-2xl overflow-hidden shadow-xl">
+      <div className="bg-surface border border-line rounded-2xl overflow-hidden shadow-card">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-zinc-300">
-            <thead className="bg-zinc-950 text-zinc-400 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-800">
+          <table className="w-full text-left text-xs text-body">
+            <thead className="bg-page text-muted font-medium text-[10px] border-b border-line">
               <tr>
                 <th className="py-3.5 px-4">Item &amp; Category</th>
                 <th className="py-3.5 px-4">Vault Unit</th>
@@ -294,74 +398,91 @@ export const VaultManagement: React.FC<VaultManagementProps> = ({
                 <th className="py-3.5 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-800/80">
+            <tbody className="divide-y divide-line">
               {loading && vaultRecords.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-10 px-4 text-center text-zinc-400">
+                  <td colSpan={6} className="py-10 px-4 text-center text-muted">
                     Loading vault records from Supabase…
                   </td>
                 </tr>
               ) : vaultRecords.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-10 px-4 text-center text-zinc-400">
-                    No items are currently secured in the vault. Use &ldquo;Assign Storage Location&rdquo; to check in an eligible item.
+                  <td colSpan={6} className="py-10 px-4 text-center text-muted">
+                    No items are currently secured in the vault. Use
+                    &ldquo;Assign Storage Location&rdquo; to check in an
+                    eligible item.
                   </td>
                 </tr>
               ) : (
                 vaultRecords.map((record) => {
                   const linkedItem = itemById.get(record.itemId)
+
                   return (
-                    <tr key={record.id} className="hover:bg-zinc-850/60 transition-colors">
+                    <tr
+                      key={record.id}
+                      className="hover:bg-surface-2 transition-colors"
+                    >
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-3">
                           {linkedItem?.image && (
                             <img
                               src={linkedItem.image}
                               alt={record.itemTitle}
-                              className="w-10 h-10 rounded-lg object-cover border border-zinc-800 shrink-0"
+                              className="w-10 h-10 rounded-lg object-cover border border-line shrink-0"
                             />
                           )}
                           <div>
                             <div className="flex items-center gap-2">
-                              <strong className="text-white font-semibold text-xs">
+                              <strong className="text-heading font-semibold text-xs">
                                 {record.itemTitle}
                               </strong>
-                              <CategoryBadge categoryCode={record.categoryCode} size="sm" />
+                              <CategoryBadge
+                                categoryCode={record.categoryCode}
+                                size="sm"
+                              />
                             </div>
-                            <span className="font-mono text-[10px] text-zinc-500 block mt-0.5">
+                            <span className="font-mono text-[10px] text-muted block mt-0.5">
                               {record.itemId}
-                              {linkedItem?.location ? ` · ${linkedItem.location}` : ''}
+                              {linkedItem?.location
+                                ? ` · ${linkedItem.location}`
+                                : ""}
                             </span>
                           </div>
                         </div>
                       </td>
 
                       <td className="py-3.5 px-4">
-                        <span className="font-mono text-zinc-200 font-bold bg-zinc-950 px-2.5 py-1 rounded border border-zinc-800">
+                        <span className="font-mono text-heading font-bold bg-page px-2.5 py-1 rounded border border-line">
                           {record.vaultId}
                         </span>
                       </td>
 
                       <td className="py-3.5 px-4">
                         <div>
-                          <span className="text-zinc-200 block font-medium">{record.shelf}</span>
-                          <strong className="text-teal-400 font-mono text-xs">{record.bin}</strong>
+                          <span className="text-heading block font-medium">
+                            {record.shelf}
+                          </span>
+                          <strong className="text-accent-fg font-mono text-xs">
+                            {record.bin}
+                          </strong>
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-4 text-zinc-400 text-[11px]">
+                      <td className="py-3.5 px-4 text-muted text-[11px]">
                         <div>{record.checkedInDate}</div>
-                        <span className="text-zinc-500 text-[10px]">By: {record.checkedInBy}</span>
+                        <span className="text-muted text-[10px]">
+                          By: {record.checkedInBy}
+                        </span>
                       </td>
 
                       <td className="py-3.5 px-4">
                         <span
                           className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-bold border ${
-                            record.status === 'Stored'
-                              ? 'bg-blue-950 text-blue-300 border-blue-500/40'
-                              : record.status === 'Pending Collection'
-                              ? 'bg-amber-950 text-amber-300 border-amber-500/40 animate-pulse'
-                              : 'bg-emerald-950 text-emerald-300 border-emerald-500/40'
+                            record.status === "Stored"
+                              ? "bg-surface-2 text-body border-line-strong"
+                              : record.status === "Pending Collection"
+                                ? "bg-warning/10 text-warning border-warning/30 "
+                                : "bg-success/10 text-success border-success/30"
                           }`}
                         >
                           {record.status}
@@ -380,7 +501,7 @@ export const VaultManagement: React.FC<VaultManagementProps> = ({
                             Print QR Tag
                           </Button>
 
-                          {record.status !== 'Handed Over' && (
+                          {record.status !== "Handed Over" && (
                             <>
                               <Button
                                 variant="outline"
@@ -423,8 +544,11 @@ export const VaultManagement: React.FC<VaultManagementProps> = ({
           itemTitle={activeQRRecord.itemTitle}
           vaultLocation={{
             vaultId: activeQRRecord.vaultId,
+
             shelf: activeQRRecord.shelf,
+
             bin: activeQRRecord.bin,
+
             qrCode: activeQRRecord.qrCode,
           }}
         />
@@ -439,14 +563,19 @@ export const VaultManagement: React.FC<VaultManagementProps> = ({
           subtitle="Record physical location in campus security room"
           maxWidth="md"
         >
-          <form onSubmit={handleAssignSubmit} className="space-y-4 text-left text-xs">
+          <form
+            onSubmit={handleAssignSubmit}
+            className="space-y-4 text-left text-xs"
+          >
             <div>
-              <label className="block font-semibold text-zinc-300 mb-1">Select Campus Item:</label>
+              <label className="block font-semibold text-body mb-1">
+                Select Campus Item:
+              </label>
               <select
                 value={selectedItemId}
                 onChange={(e) => setSelectedItemId(e.target.value)}
                 required
-                className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-100"
+                className="w-full px-3 py-2 rounded-xl bg-page border border-line text-heading"
               >
                 {eligibleItems.map((i) => (
                   <option key={i.id} value={i.id}>
@@ -457,40 +586,50 @@ export const VaultManagement: React.FC<VaultManagementProps> = ({
             </div>
 
             <div>
-              <label className="block font-semibold text-zinc-300 mb-1">Target Vault Room:</label>
+              <label className="block font-semibold text-body mb-1">
+                Target Vault Room:
+              </label>
               <select
                 value={vaultId}
                 onChange={(e) => setVaultId(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-100"
+                className="w-full px-3 py-2 rounded-xl bg-page border border-line text-heading"
               >
-                <option value="V1-ELECTRONICS">V1-ELECTRONICS (High-Security Safe)</option>
+                <option value="V1-ELECTRONICS">
+                  V1-ELECTRONICS (High-Security Safe)
+                </option>
                 <option value="V2-DOCUMENTS">V2-DOCUMENTS &amp; WALLETS</option>
-                <option value="V3-PERISHABLES">V3-COLD STORAGE / BIO (24h Rules)</option>
+                <option value="V3-PERISHABLES">
+                  V3-COLD STORAGE / BIO (24h Rules)
+                </option>
               </select>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block font-semibold text-zinc-300 mb-1">Shelf Unit:</label>
+                <label className="block font-semibold text-body mb-1">
+                  Shelf Unit:
+                </label>
                 <input
                   type="text"
                   required
                   value={shelf}
                   onChange={(e) => setShelf(e.target.value)}
                   placeholder="e.g., Shelf B-2"
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-100"
+                  className="w-full px-3 py-2 rounded-xl bg-page border border-line text-heading"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-zinc-300 mb-1">Bin Container #:</label>
+                <label className="block font-semibold text-body mb-1">
+                  Bin Container #:
+                </label>
                 <input
                   type="text"
                   required
                   value={bin}
                   onChange={(e) => setBin(e.target.value)}
                   placeholder="e.g., Bin #16"
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-100 font-mono"
+                  className="w-full px-3 py-2 rounded-xl bg-page border border-line text-heading font-mono"
                 />
               </div>
             </div>
@@ -498,13 +637,13 @@ export const VaultManagement: React.FC<VaultManagementProps> = ({
             {assignError && (
               <div
                 role="alert"
-                className="p-3 rounded-xl bg-rose-950/50 border border-rose-500/40 text-rose-200 text-xs"
+                className="p-3 rounded-xl bg-danger/10 border border-danger/30 text-danger text-xs"
               >
                 {assignError}
               </div>
             )}
 
-            <div className="pt-3 border-t border-zinc-800 flex items-center justify-between">
+            <div className="pt-3 border-t border-line flex items-center justify-between">
               <Button
                 variant="ghost"
                 type="button"
@@ -513,8 +652,14 @@ export const VaultManagement: React.FC<VaultManagementProps> = ({
               >
                 Cancel
               </Button>
-              <Button variant="primary" type="submit" disabled={assignSubmitting || !selectedItemId}>
-                {assignSubmitting ? 'Saving to Supabase…' : 'Confirm Bin Allocation'}
+              <Button
+                variant="primary"
+                type="submit"
+                disabled={assignSubmitting || !selectedItemId}
+              >
+                {assignSubmitting
+                  ? "Saving to Supabase…"
+                  : "Confirm Bin Allocation"}
               </Button>
             </div>
           </form>
@@ -530,61 +675,77 @@ export const VaultManagement: React.FC<VaultManagementProps> = ({
           subtitle={`Item: ${activeCheckoutRecord.itemTitle} (${activeCheckoutRecord.itemId})`}
           maxWidth="md"
         >
-          <form onSubmit={handleCheckoutSubmit} className="space-y-4 text-left text-xs">
-            <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800">
-              <span className="text-zinc-500 block">Secured Location:</span>
-              <strong className="text-white">
-                {activeCheckoutRecord.vaultId} · {activeCheckoutRecord.shelf} · {activeCheckoutRecord.bin}
+          <form
+            onSubmit={handleCheckoutSubmit}
+            className="space-y-4 text-left text-xs"
+          >
+            <div className="p-3 rounded-xl bg-page border border-line">
+              <span className="text-muted block">Secured Location:</span>
+              <strong className="text-heading">
+                {activeCheckoutRecord.vaultId} · {activeCheckoutRecord.shelf} ·{" "}
+                {activeCheckoutRecord.bin}
               </strong>
             </div>
 
             {approvedClaimLoading && (
-              <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-400">
+              <div className="p-3 rounded-xl bg-page border border-line text-muted">
                 Checking persisted approved claims in Supabase…
               </div>
             )}
 
-            {!approvedClaimLoading && approvedClaim && approvedClaim.approvedCount === 0 && (
-              <div
-                role="alert"
-                className="p-3 rounded-xl bg-rose-950/50 border border-rose-500/40 text-rose-200"
-              >
-                Checkout blocked: no approved persisted claim exists for this item.
-              </div>
-            )}
+            {!approvedClaimLoading &&
+              approvedClaim &&
+              approvedClaim.approvedCount === 0 && (
+                <div
+                  role="alert"
+                  className="p-3 rounded-xl bg-danger/10 border border-danger/30 text-danger"
+                >
+                  Checkout blocked: no approved persisted claim exists for this
+                  item.
+                </div>
+              )}
 
-            {!approvedClaimLoading && approvedClaim && approvedClaim.approvedCount > 1 && (
-              <div
-                role="alert"
-                className="p-3 rounded-xl bg-rose-950/50 border border-rose-500/40 text-rose-200"
-              >
-                Checkout blocked: {approvedClaim.approvedCount} approved claims exist for this item. Resolve duplicate approvals before handover.
-              </div>
-            )}
+            {!approvedClaimLoading &&
+              approvedClaim &&
+              approvedClaim.approvedCount > 1 && (
+                <div
+                  role="alert"
+                  className="p-3 rounded-xl bg-danger/10 border border-danger/30 text-danger"
+                >
+                  Checkout blocked: {approvedClaim.approvedCount} approved
+                  claims exist for this item. Resolve duplicate approvals before
+                  handover.
+                </div>
+              )}
 
             {!approvedClaimLoading &&
               approvedClaim &&
               approvedClaim.approvedCount === 1 &&
               approvedClaim.claimantId && (
                 <>
-                  <div className="p-3 rounded-xl bg-teal-950/30 border border-teal-500/30 space-y-1">
-                    <span className="text-teal-300 font-semibold block">
+                  <div className="p-3 rounded-xl bg-accent/10 border border-accent-fg/30 space-y-1">
+                    <span className="text-accent-fg font-semibold block">
                       Approved Claim Verified
                     </span>
-                    <div className="text-zinc-300">
-                      Claim ID: <span className="font-mono text-zinc-100">{approvedClaim.claimId}</span>
+                    <div className="text-body">
+                      Claim ID:{" "}
+                      <span className="font-mono text-heading">
+                        {approvedClaim.claimId}
+                      </span>
                     </div>
-                    <div className="text-zinc-300">
-                      Claimant:{' '}
-                      <strong className="text-white">
-                        {approvedClaim.claimantName || 'Student'}
+                    <div className="text-body">
+                      Claimant:{" "}
+                      <strong className="text-heading">
+                        {approvedClaim.claimantName || "Student"}
                       </strong>
-                      {approvedClaim.claimantEmail ? ` (${approvedClaim.claimantEmail})` : ''}
+                      {approvedClaim.claimantEmail
+                        ? ` (${approvedClaim.claimantEmail})`
+                        : ""}
                     </div>
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-zinc-300 mb-1">
+                    <label className="block font-semibold text-body mb-1">
                       Receiving Student Claimant ID (must match approved claim):
                     </label>
                     <input
@@ -593,20 +754,21 @@ export const VaultManagement: React.FC<VaultManagementProps> = ({
                       value={claimantIdInput}
                       onChange={(e) => setClaimantIdInput(e.target.value)}
                       placeholder="Claimant UUID"
-                      className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-100 font-mono"
+                      className="w-full px-3 py-2 rounded-xl bg-page border border-line text-heading font-mono"
                     />
                   </div>
 
-                  <label className="flex items-start gap-2.5 p-3 rounded-xl bg-zinc-950 border border-zinc-800 cursor-pointer">
+                  <label className="flex items-start gap-2.5 p-3 rounded-xl bg-page border border-line cursor-pointer">
                     <input
                       type="checkbox"
                       required
                       checked={claimantIdConfirmed}
                       onChange={(e) => setClaimantIdConfirmed(e.target.checked)}
-                      className="mt-0.5 rounded text-teal-600 focus:ring-teal-500"
+                      className="mt-0.5 rounded accent-accent-fg focus:ring-accent-fg"
                     />
-                    <span className="text-zinc-300 leading-snug">
-                      I confirm the receiving student matches the approved claim and I am handing over the physical item now.
+                    <span className="text-body leading-snug">
+                      I confirm the receiving student matches the approved claim
+                      and I am handing over the physical item now.
                     </span>
                   </label>
                 </>
@@ -615,13 +777,13 @@ export const VaultManagement: React.FC<VaultManagementProps> = ({
             {checkoutError && (
               <div
                 role="alert"
-                className="p-3 rounded-xl bg-rose-950/50 border border-rose-500/40 text-rose-200 text-xs"
+                className="p-3 rounded-xl bg-danger/10 border border-danger/30 text-danger text-xs"
               >
                 {checkoutError}
               </div>
             )}
 
-            <div className="pt-3 border-t border-zinc-800 flex items-center justify-between">
+            <div className="pt-3 border-t border-line flex items-center justify-between">
               <Button
                 variant="ghost"
                 type="button"
@@ -642,7 +804,9 @@ export const VaultManagement: React.FC<VaultManagementProps> = ({
                   checkoutSubmitting
                 }
               >
-                {checkoutSubmitting ? 'Updating Supabase…' : 'Complete Handover & Discharge'}
+                {checkoutSubmitting
+                  ? "Updating Supabase…"
+                  : "Complete Handover & Discharge"}
               </Button>
             </div>
           </form>
