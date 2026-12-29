@@ -80,25 +80,26 @@ export const StudentHeader: React.FC<StudentHeaderProps> = ({
       >
         Skip to content
       </a>
-      <header className="sticky top-0 z-50 w-full border-b border-line bg-page/85 shadow-card backdrop-blur-xl supports-[backdrop-filter]:bg-page/65">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
+      <header className="student-topbar sticky top-0 z-50 w-full border-b border-line bg-surface/95 shadow-card backdrop-blur-xl supports-[backdrop-filter]:bg-surface/90">
+        <div className="mx-auto flex min-h-[68px] max-w-[1440px] items-center gap-3 px-4 sm:px-6 lg:gap-6 lg:px-8">
           <Brand onClick={() => onNavigate("dashboard")} />
           <nav
             className="hidden h-full flex-1 items-center gap-1 whitespace-nowrap lg:flex"
             aria-label="Primary"
           >
-            {navItems.map(({ id, label }) => (
+            {navItems.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => onNavigate(id)}
                 aria-current={currentScreen === id ? "page" : undefined}
-                className={`relative flex h-full items-center px-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-accent-fg/60 focus-visible:ring-offset-2 focus-visible:ring-offset-page ${
+                className={`relative flex h-10 items-center gap-2 rounded-control px-3 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent-fg/60 focus-visible:ring-offset-2 focus-visible:ring-offset-page ${
                   currentScreen === id
-                    ? "text-heading after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-accent"
-                    : "text-body hover:text-heading"
+                    ? "bg-accent/10 text-accent-fg"
+                    : "text-body hover:bg-surface-2 hover:text-heading"
                 }`}
               >
+                <Icon size={16} aria-hidden="true" />
                 {label}
               </button>
             ))}
@@ -109,7 +110,7 @@ export const StudentHeader: React.FC<StudentHeaderProps> = ({
               onClick={onOpenSearch}
               aria-label="Search"
               title="Search (Ctrl K)"
-              className="flex h-10 items-center gap-2 rounded-control border border-line bg-surface px-3 text-body hover:text-heading"
+              className="flex h-10 items-center gap-2 rounded-control border border-line bg-surface px-3 text-body transition-colors hover:border-line-strong hover:bg-surface-2 hover:text-heading"
             >
               <Search size={18} aria-hidden="true" />
               <span className="hidden text-sm lg:inline">Search</span>
@@ -117,7 +118,7 @@ export const StudentHeader: React.FC<StudentHeaderProps> = ({
                 Ctrl K
               </kbd>
             </button>
-            <ThemeToggle />
+            <ThemeToggle defaultTheme="light" />
             <div className="relative" ref={notifRef}>
               <button
                 ref={notifTrigger}
@@ -129,7 +130,7 @@ export const StudentHeader: React.FC<StudentHeaderProps> = ({
                 aria-label="Notifications"
                 aria-haspopup="dialog"
                 aria-expanded={notifOpen}
-                className="relative flex h-10 w-10 items-center justify-center rounded-control border border-line bg-surface text-body hover:text-heading"
+                className="relative flex h-10 w-10 items-center justify-center rounded-control border border-line bg-surface text-body transition-colors hover:border-line-strong hover:bg-surface-2 hover:text-heading"
               >
                 <Bell size={18} aria-hidden="true" />
                 {unreadNotificationsCount > 0 && (
@@ -174,7 +175,7 @@ export const StudentHeader: React.FC<StudentHeaderProps> = ({
                 aria-label="Account menu"
                 aria-haspopup="menu"
                 aria-expanded={profileOpen}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-sm font-semibold text-accent-fg"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-accent-fg/20 bg-accent/10 text-sm font-bold text-accent-fg transition-colors hover:bg-accent/15"
               >
                 {user.avatar || user.name.slice(0, 2).toUpperCase()}
               </button>
