@@ -59,6 +59,85 @@
   --shadow-overlay: 0 10px 30px rgba(15, 23, 42, 0.16);
 }
 
+@theme inline {
+  --color-accent-fg: var(--student-color-accent-fg);
+}
+
+/* Student portal palette is scoped so auth and admin screens keep their own theme. */
+.student-portal {
+  --student-color-accent-fg: #1d3b72;
+  --color-page: #f3f6fb;
+  --color-surface: #ffffff;
+  --color-surface-2: #f8fafc;
+  --color-heading: #14213d;
+  --color-body: #40516b;
+  --color-muted: #718096;
+  --color-line: #e2e8f0;
+  --color-line-strong: #cbd5e1;
+  --color-accent: #1d3b72;
+  --color-accent-fg: #1d3b72;
+  --color-accent-ink: #ffffff;
+  --color-info: #2563eb;
+  --color-neutral: #64748b;
+  --color-warning: #b45309;
+  --color-danger: #b91c1c;
+  --color-primary-from: #1d3b72;
+  --color-primary-to: #1d3b72;
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.05), 0 8px 22px rgba(15, 23, 42, 0.035);
+  --shadow-raised: 0 10px 28px rgba(15, 23, 42, 0.1);
+  --shadow-overlay: 0 18px 45px rgba(15, 23, 42, 0.16);
+  background: var(--color-page);
+  color: var(--color-body);
+}
+
+[data-theme="dark"] .student-portal {
+  --student-color-accent-fg: #14d9b5;
+  --color-page: #0a1121;
+  --color-surface: #0f1830;
+  --color-surface-2: #152040;
+  --color-heading: #eef2fa;
+  --color-body: #aeb8ce;
+  --color-muted: #8b96b3;
+  --color-line: rgba(148, 163, 184, 0.14);
+  --color-line-strong: rgba(148, 163, 184, 0.28);
+  --color-accent: #14d9b5;
+  --color-accent-fg: #14d9b5;
+  --color-accent-ink: #05231e;
+  --color-info: #9aa7fa;
+  --color-neutral: #9da9bf;
+  --color-warning: #f5b342;
+  --color-danger: #f4768a;
+  --color-primary-from: #14d9b5;
+  --color-primary-to: #14d9b5;
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.2);
+  --shadow-raised: 0 6px 18px rgba(0, 0, 0, 0.24);
+  --shadow-overlay: 0 10px 30px rgba(0, 0, 0, 0.28);
+}
+
+.student-portal .student-dashboard-page {
+  background: var(--color-page);
+}
+
+.student-portal .student-footer footer {
+  background: var(--color-surface);
+}
+
+.student-portal .student-mobile-nav {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.25rem);
+}
+
+@media (max-width: 1023px) {
+  .student-portal {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (min-width: 1024px) {
+  .student-portal {
+    padding-bottom: 0;
+  }
+}
+
 @layer base {
   html {
     background-color: var(--color-page);

@@ -3,7 +3,11 @@ import { Moon, Sun } from "lucide-react"
 
 type Theme = "dark" | "light"
 
-export default function ThemeToggle() {
+interface ThemeToggleProps {
+  defaultTheme?: Theme
+}
+
+export default function ThemeToggle({ defaultTheme = "dark" }: ThemeToggleProps) {
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window !== "undefined") {
       try {
@@ -12,9 +16,11 @@ export default function ThemeToggle() {
       } catch {
         // Ignore storage errors
       }
-      return document.documentElement.dataset.theme === "light" ? "light" : "dark"
+      return document.documentElement.dataset.theme === "light"
+        ? "light"
+        : defaultTheme
     }
-    return "dark"
+    return defaultTheme
   })
   const nextTheme: Theme = theme === "dark" ? "light" : "dark"
   const label = `Switch to ${nextTheme} theme`

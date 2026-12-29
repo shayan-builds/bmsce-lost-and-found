@@ -1095,7 +1095,7 @@ export default function App() {
       {currentView === "student" ? (
         /* STUDENT VIEW (Pillar 3 & 4 & 5) */
 
-        <div className="flex flex-col min-h-screen pb-24 lg:pb-0 app-theme bg-page text-body">
+        <div className="student-portal app-theme flex min-h-screen flex-col bg-page text-body">
           <StudentHeader
             currentScreen={studentScreen}
             onNavigate={(screen) => {
