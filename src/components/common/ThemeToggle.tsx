@@ -4,9 +4,18 @@ import { Moon, Sun } from "lucide-react"
 type Theme = "dark" | "light"
 
 export default function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>(() =>
-    document.documentElement.dataset.theme === "light" ? "light" : "dark",
-  )
+  const [theme, setTheme] = useState<Theme>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const stored = localStorage.getItem("bmsce-theme")
+        if (stored === "light" || stored === "dark") return stored
+      } catch {
+        // Ignore storage errors
+      }
+      return document.documentElement.dataset.theme === "light" ? "light" : "dark"
+    }
+    return "dark"
+  })
   const nextTheme: Theme = theme === "dark" ? "light" : "dark"
   const label = `Switch to ${nextTheme} theme`
 
