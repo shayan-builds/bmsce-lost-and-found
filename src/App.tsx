@@ -265,6 +265,18 @@ export default function App() {
 
   const [searchModalOpen, setSearchModalOpen] = useState(false)
 
+  // Theme initialization: read from localStorage and apply to document
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem("bmsce-theme")
+      if (stored === "light" || stored === "dark") {
+        document.documentElement.dataset.theme = stored
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [])
+
   useEffect(() => {
     let active = true
 
