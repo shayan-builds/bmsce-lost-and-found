@@ -20,11 +20,13 @@ const QUICK_LINKS: QuickLink[] = [
 
 export default function StudentFooter({ onNavigate }: StudentFooterProps) {
   return (
-    <PortalFooter
-      links={QUICK_LINKS.map(({ label, screen }) => ({
-        label,
-        onSelect: () => onNavigate(screen),
-      }))}
-    />
+    <div className="student-footer">
+      <PortalFooter
+        links={QUICK_LINKS.map(({ label, screen }) => ({
+          label,
+          onSelect: () => onNavigate(screen),
+        }))}
+      />
+    </div>
   )
 }

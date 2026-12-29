@@ -282,7 +282,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   }
 
   return (
-    <div className="w-full">
+    <div className="student-dashboard-page w-full">
       <HeroSection
         items={items}
         categoryCountItems={categoryCountItems}
@@ -302,7 +302,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       />
 
       <div
-        className="mx-auto max-w-7xl space-y-8 px-4 py-8 text-left sm:px-6 lg:px-8"
+        className="mx-auto max-w-[1440px] space-y-8 px-4 py-8 text-left sm:px-6 sm:py-10 lg:px-8 lg:py-12"
         id="browse-items-section"
       >
         <motion.div
